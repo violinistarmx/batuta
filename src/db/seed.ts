@@ -383,6 +383,7 @@ const PERMISOS = [
   ["comunicacion.redactar", "Preparar mensajes"],
   ["comunicacion.aprobar", "Aprobar y enviar mensajes"],
   ["avisos.enviar", "Enviar avisos internos a los maestros"],
+  ["notas.gestionar", "Llevar su pizarra privada de dirección (objetivos, pendientes, ideas y aprendizajes)"],
   ["documentos.leer", "Descargar documentos del expediente"],
   ["inventario.gestionar", "Gestionar inventario y préstamos"],
   ["renovaciones.leer", "Ver quién debe renovar su programa y recibir la alerta de renovación"],

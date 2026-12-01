@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { Encabezado } from "@/components/encabezado";
+import { PestanasMensajes } from "@/components/pestanas-mensajes";
 import { exigirPermiso, tienePermiso } from "@/lib/auth/permisos";
 import { cuentaPorEstado, listarMensajes } from "@/lib/datos/comunicacion";
 import type { EstadoMensaje } from "@/lib/dominio/plantillas";
@@ -42,6 +43,7 @@ export default async function Comunicacion({
     <>
       <Encabezado sesion={sesion} activo="comunicacion" />
       <main className="mx-auto max-w-5xl px-5 py-8">
+        <PestanasMensajes activa="mensajes" conNotas={tienePermiso(sesion, "notas.gestionar")} />
         <h1 className="font-display text-3xl font-semibold tracking-tight">Comunicación</h1>
         <p className="mt-1 max-w-2xl text-sm text-vs-tinta-2">
           Nada sale de la academia sin que alguien lo lea antes. Se redacta, se aprueba y

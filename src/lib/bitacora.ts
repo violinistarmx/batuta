@@ -35,6 +35,7 @@ export type Accion =
   | "inventario.alta" | "inventario.prestar" | "inventario.devolver"
   | "recital.crear" | "recital.estado" | "recital.proponer"
   | "recital.confirmar" | "recital.rechazar" | "recital.vender"
+  | "nota.crear" | "nota.editar" | "nota.eliminar"
   | "permisos.modificar" | "configuracion.modificar"
   | "respaldo.crear" | "respaldo.restaurar";
 

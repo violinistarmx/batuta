@@ -950,6 +950,21 @@ un rol **secundario** que se suma a cualquier cuenta (Ajustes → Cuentas → la
 La lista no va dentro de «Pendientes» a propósito: los adeudos atrasados son muchos y la renovación
 quedaría fuera de los doce que se muestran. Tiene su propia tarjeta en el inicio y su pantalla.
 
+## Pizarra de dirección
+
+Dentro de **Mensajes**, la pestaña **Pizarra** es la libreta del director para apuntar en el momento
+en que se le ocurre: **objetivos y pendientes** de la academia (con «Marcar cumplido») y también
+**ideas, pensamientos, lluvias de ideas y aprendizajes**. Se ve como un tablero de tarjetas:
+las fijadas arriba, lo pendiente antes que lo cumplido; se filtra por tipo, se busca (sin
+distinguir acentos) y cada apunte se edita en su lugar o se elimina con confirmación.
+`Ctrl + Enter` guarda sin soltar el teclado.
+
+- **Es privada por cuenta.** Cada apunte es de quien lo escribió (`notas_direccion.usuario_id`) y toda
+  consulta lleva ese usuario: otro director no ve nada, y conocer un id ajeno no sirve para leer,
+  editar ni borrar. La bitácora registra que se apuntó, editó o borró algo, **nunca el contenido**.
+- **Permiso `notas.gestionar`:** solo dirección. Quien no lo tiene no ve la pestaña y recibe 404.
+- Migración `0026_notas_direccion` (reversible; la reversa borra las notas).
+
 ## Productos y vales de entrega
 
 La academia vende métodos, instrumentos de cuerda, libretas. Un producto es un **cargo más**
