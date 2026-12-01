@@ -963,6 +963,12 @@ distinguir acentos) y cada apunte se edita en su lugar o se elimina con confirma
   consulta lleva ese usuario: otro director no ve nada, y conocer un id ajeno no sirve para leer,
   editar ni borrar. La bitácora registra que se apuntó, editó o borró algo, **nunca el contenido**.
 - **Permiso `notas.gestionar`:** solo dirección. Quien no lo tiene no ve la pestaña y recibe 404.
+- **Dictado por voz.** El cuadro de cada apunte tiene un micrófono en la esquina de abajo a la derecha
+  (y la flecha ↵ para guardar): se toca, se habla y el texto entra al final, con mayúscula inicial; mientras
+  se habla se ve una vista previa. Usa el reconocimiento de voz del navegador (Web Speech API, en español
+  de México): sin cuentas ni costo. **El navegador procesa el audio en sus propios servidores** (Chrome en
+  los de Google, Safari en los de Apple); la pantalla lo avisa. Donde no existe (Firefox) el micrófono
+  no aparece y todo funciona escribiendo. No dicta signos de puntuación: se ponen a mano.
 - Migración `0026_notas_direccion` (reversible; la reversa borra las notas).
 
 ## Productos y vales de entrega

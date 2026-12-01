@@ -3,6 +3,7 @@
 import { useActionState, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 
+import { CampoDictado } from "@/components/campo-dictado";
 import { ConfirmarAccion } from "@/components/confirmar-accion";
 import { MAX_CONTENIDO, MAX_TITULO, TIPOS_NOTA, nombreDeTipo, seCumple, type TipoNota } from "@/lib/dominio/notas";
 import {
@@ -69,14 +70,16 @@ export function NuevaNota({ tipoInicial }: { tipoInicial: TipoNota }) {
         name="titulo" maxLength={MAX_TITULO} placeholder="Título (opcional)" aria-label="Título"
         className={`${campo} mt-3 w-full font-medium`}
       />
-      <textarea
-        name="contenido" rows={4} required maxLength={MAX_CONTENIDO} aria-label="Nota"
-        placeholder="Un objetivo, un pendiente, una idea… apúntalo antes de que se te vaya."
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); formulario.current?.requestSubmit(); }
-        }}
-        className={`${campo} mt-2 w-full`}
-      />
+      <div className="mt-2">
+        <CampoDictado
+          name="contenido" rows={4} required maxLength={MAX_CONTENIDO} etiqueta="Nota"
+          placeholder="Un objetivo, un pendiente, una idea… apúntalo o dicta con el micrófono."
+          alTeclear={(e) => {
+            if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); formulario.current?.requestSubmit(); }
+          }}
+          alEnviar={() => formulario.current?.requestSubmit()}
+        />
+      </div>
       <div className="mt-2 flex flex-wrap items-center gap-3">
         <Boton texto="Guardar nota" pendiente="Guardando…" />
         <span className="text-xs text-vs-tinta-3">Ctrl + Enter para guardar. Solo tú ves tu pizarra.</span>
@@ -110,8 +113,9 @@ export function TarjetaNota({ nota, resaltada }: { nota: NotaVista; resaltada: b
           <Tipos nombre="tipo" valor={nota.tipo} />
           <input name="titulo" defaultValue={nota.titulo ?? ""} maxLength={MAX_TITULO} placeholder="Título (opcional)"
                  aria-label="Título" className={`${campo} mt-3 w-full font-medium`} />
-          <textarea name="contenido" defaultValue={nota.contenido} rows={6} required maxLength={MAX_CONTENIDO}
-                    aria-label="Nota" className={`${campo} mt-2 w-full`} />
+          <div className="mt-2">
+            <CampoDictado name="contenido" defaultValue={nota.contenido} rows={6} required maxLength={MAX_CONTENIDO} etiqueta="Nota" />
+          </div>
           <div className="mt-2 flex items-center gap-3">
             <Boton texto="Guardar cambios" pendiente="Guardando…" />
             <button type="button" onClick={() => setEditando(false)} className="text-sm text-vs-tinta-3 hover:underline">
