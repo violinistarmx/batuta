@@ -33,17 +33,24 @@ function Boton() {
  * de sus posposiciones del período; esto no.
  */
 export function Corregir({
-  claseId, fecha, hora, aulaId, modalidad, aulas,
+  claseId, fecha, hora, minutos, aulaId, modalidad, aulas,
 }: {
   claseId: number;
   fecha: string;
   hora: string;
+  minutos: number;
   aulaId: number | null;
   modalidad: "presencial" | "en_linea";
   aulas: { id: number; nombre: string }[];
 }) {
   const [estado, accion] = useActionState<EstadoAgendar, FormData>(corregirHorario, {});
   const [modo, setModo] = useState<"presencial" | "en_linea">(modalidad);
+  const [duracion, setDuracion] = useState(String(minutos));
+  const n = Number(duracion);
+  // «120 min» se lee mejor como «2 h»: ayuda a no confundir minutos con horas al capturar.
+  const legible = Number.isInteger(n) && n >= 15
+    ? (n < 60 ? `${n} min` : `${Math.floor(n / 60)} h${n % 60 ? ` ${n % 60} min` : ""}`)
+    : "";
 
   return (
     <form action={accion} className="flex flex-col gap-4">
@@ -57,7 +64,7 @@ export function Corregir({
         </div>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-5">
         <div className="flex flex-col gap-1.5">
           <label htmlFor="corregir-fecha" className={etiqueta}>Fecha</label>
           <input id="corregir-fecha" name="fecha" type="date" defaultValue={fecha}
@@ -68,6 +75,14 @@ export function Corregir({
           <label htmlFor="corregir-hora" className={etiqueta}>Hora</label>
           <input id="corregir-hora" name="hora" type="time" defaultValue={hora}
                  required className={campo} />
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="corregir-minutos" className={etiqueta}>Duración (minutos)</label>
+          <input id="corregir-minutos" name="minutos" type="number" min={15} max={240} step={5}
+                 value={duracion} onChange={(e) => setDuracion(e.target.value)}
+                 required className={campo} />
+          {legible && <span className="text-xs text-vs-tinta-3">{legible}</span>}
         </div>
 
         <div className="flex flex-col gap-1.5">
@@ -96,7 +111,7 @@ export function Corregir({
       <div className="flex flex-wrap items-center gap-3">
         <Boton />
         <span className="text-xs text-vs-tinta-3">
-          La duración no cambia: la fija el programa contratado.
+          Si te equivocaste de duración, corrígela aquí: la clase sigue valiendo un solo crédito.
         </span>
       </div>
     </form>

@@ -368,6 +368,8 @@ export function aulasActivas() {
 
 export type CorreccionClase = {
   iniciaEn: Date;
+  /** Duración en minutos: se puede corregir si se capturó mal al agendar. */
+  minutos: number;
   aulaId: number | null;
   modalidad: "presencial" | "en_linea";
 };
@@ -379,12 +381,13 @@ export type CorreccionClase = {
  * no es posponer. Posponer es un derecho del alumno regulado por la cláusula 4ª y
  * se contabiliza; esto repara un error de captura y no debe gastarle nada a nadie.
  *
- * La duración no se toca: la fija el programa contratado, no quien corrige. Solo
- * se recalcula el fin a partir del nuevo inicio.
+ * También se puede corregir la duración (se capturó 60 minutos y eran 120): el fin se
+ * recalcula con el inicio y los minutos nuevos. La clase sigue valiendo un solo crédito
+ * y, como aún no se imparte, no hay ninguna partida de nómina que recalcular.
  */
 export function corregirClase(claseId: number, d: CorreccionClase): void {
   const actual = db
-    .select({ minutos: clases.minutos })
+    .select({ id: clases.id })
     .from(clases)
     .where(eq(clases.id, claseId))
     .get();
@@ -393,7 +396,8 @@ export function corregirClase(claseId: number, d: CorreccionClase): void {
   db.update(clases)
     .set({
       iniciaEn: d.iniciaEn,
-      terminaEn: new Date(d.iniciaEn.getTime() + actual.minutos * 60_000),
+      minutos: d.minutos,
+      terminaEn: new Date(d.iniciaEn.getTime() + d.minutos * 60_000),
       // Una clase en línea no ocupa cubículo, igual que al agendarla.
       aulaId: d.modalidad === "en_linea" ? null : d.aulaId,
       modalidad: d.modalidad,

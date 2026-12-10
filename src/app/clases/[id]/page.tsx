@@ -225,6 +225,7 @@ export default async function Clase({
                     claseId={clase.id}
                     fecha={fechaCivil(clase.iniciaEn)}
                     hora={horaCivil(clase.iniciaEn)}
+                    minutos={clase.minutos}
                     aulaId={clase.aulaId}
                     modalidad={clase.modalidad}
                     aulas={aulasActivas()}

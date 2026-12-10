@@ -293,6 +293,8 @@ const Corregir = z.object({
   claseId: z.coerce.number().int().positive(),
   fecha: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, "Elige la fecha."),
   hora: z.string().trim().regex(/^\d{2}:\d{2}$/, "Elige la hora."),
+  // Los mismos límites que al agendar.
+  minutos: z.coerce.number().int().min(15, "Mínimo 15 minutos.").max(240, "Máximo 240 minutos."),
   aulaId: z.coerce.number().int().nonnegative(),
   modalidad: z.enum(["presencial", "en_linea"]),
 });
@@ -319,6 +321,7 @@ export async function corregirHorario(
     claseId: datos.get("claseId"),
     fecha: datos.get("fecha"),
     hora: datos.get("hora"),
+    minutos: datos.get("minutos"),
     aulaId: datos.get("aulaId") || "0",
     modalidad: datos.get("modalidad") ?? "presencial",
   });
@@ -347,7 +350,8 @@ export async function corregirHorario(
     docenteId: clase.docenteId,
     aulaId,
     iniciaEn,
-    minutos: clase.minutos,
+    // Con la duración nueva: una clase más larga puede chocar con la que sigue.
+    minutos: d.minutos,
     excluirClaseId: clase.id,
   });
 
@@ -359,7 +363,7 @@ export async function corregirHorario(
   }
 
   try {
-    corregirClase(clase.id, { iniciaEn, aulaId, modalidad: d.modalidad });
+    corregirClase(clase.id, { iniciaEn, minutos: d.minutos, aulaId, modalidad: d.modalidad });
   } catch (e) {
     return { error: e instanceof Error ? e.message : "No se pudo corregir." };
   }
@@ -376,6 +380,7 @@ export async function corregirHorario(
     entidadId: clase.id,
     cambios: {
       iniciaEn: [clase.iniciaEn.toISOString(), iniciaEn.toISOString()],
+      minutos: [clase.minutos, d.minutos],
       aulaId: [clase.aulaId, aulaId],
       modalidad: [clase.modalidad, d.modalidad],
     },
