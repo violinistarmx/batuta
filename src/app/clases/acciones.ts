@@ -70,6 +70,9 @@ export async function agendar(
   const d = parsed.data;
   const insc = inscripcionPorId(d.inscripcionId, alcanceDe(sesion));
   if (!insc) return { error: "No se encontró la inscripción." };
+  if (insc.estado === "suspendida") {
+    return { error: "Esta inscripción está en receso académico: reincorpórala para agendar clases." };
+  }
 
   const ciclo = db.select().from(ciclos).where(eq(ciclos.id, d.cicloId)).get();
   if (!ciclo || ciclo.inscripcionId !== d.inscripcionId) {

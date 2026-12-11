@@ -116,7 +116,8 @@ export function ajusteProporcional(s: Situacion): Ajuste | null {
  * clase sin que se le cobre a nadie.
  */
 export function motivoParaNoDarDeBaja(s: Situacion): string | null {
-  if (s.estadoInscripcion !== "activa") {
+  // Un alumno en receso académico también puede darse de baja: puede decidir no regresar.
+  if (s.estadoInscripcion !== "activa" && s.estadoInscripcion !== "suspendida") {
     return "Esa inscripción ya no está activa.";
   }
   if (s.prestamosAbiertos > 0) {

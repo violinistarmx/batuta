@@ -105,10 +105,31 @@ export default async function Inscripcion({ params }: { params: Promise<{ id: st
           {insc.estado !== "activa" && (
             <span id="estado-inscripcion"
                   className="ml-2 rounded bg-vs-crema px-2 py-0.5 text-[11px] font-semibold text-vs-tinta-3">
-              {insc.estado}
+              {insc.estado === "suspendida" ? "Receso académico" : insc.estado}
             </span>
           )}
         </p>
+
+        {insc.estado === "suspendida" && (
+          <section id="aviso-receso" className="mt-4 rounded-xl border border-vs-naranja bg-vs-crema px-4 py-3 text-sm">
+            <p>
+              <strong>Receso académico</strong>
+              {insc.recesoDesde && <> desde el {insc.recesoDesde.split("-").reverse().join("/")}</>}
+              {insc.recesoHasta && <> · regreso estimado el {insc.recesoHasta.split("-").reverse().join("/")}</>}
+              {insc.recesoMotivo && <> · {insc.recesoMotivo}</>}.
+            </p>
+            <p className="mt-1 text-xs text-vs-tinta-2">
+              Su proceso está detenido: no se le pide renovar, no se agendan clases y no se generan cargos.
+              Su expediente, pagos y créditos se conservan.
+            </p>
+            {puedeRenovar && (
+              <Link href={`/alumnos/${insc.alumnoId}/receso`}
+                    className="mt-2 inline-block rounded-lg border border-vs-linea bg-white px-3 py-1.5 text-xs font-semibold no-underline transition hover:border-vs-naranja-700">
+                Reincorporar al programa
+              </Link>
+            )}
+          </section>
+        )}
 
         {insc.estado === "finalizada" && insc.fechaFin && (
           <p id="aviso-dada-de-baja"
@@ -239,7 +260,7 @@ export default async function Inscripcion({ params }: { params: Promise<{ id: st
               </dl>
             </div>
 
-            {puedeRenovar && (
+            {puedeRenovar && insc.estado === "activa" && (
               <div className="mt-5 border-t border-vs-linea pt-4">
                 <BotonRenovar inscripcionId={insc.id} saldo={vigente.saldo} />
                 <p className="mt-2 text-xs text-vs-tinta-3">
@@ -255,7 +276,7 @@ export default async function Inscripcion({ params }: { params: Promise<{ id: st
           </p>
         )}
 
-        {insc.estado === "activa" && puedeDarDeBaja && (
+        {(insc.estado === "activa" || insc.estado === "suspendida") && puedeDarDeBaja && (
           <section className="mt-7 rounded-xl border border-vs-linea bg-white p-5">
             <h2 className="font-display text-lg font-semibold">Terminar el contrato</h2>
             <p className="mt-1 text-sm text-vs-tinta-2">
@@ -271,7 +292,7 @@ export default async function Inscripcion({ params }: { params: Promise<{ id: st
           </section>
         )}
 
-        {vigente && puedeAgendar && (
+        {vigente && puedeAgendar && insc.estado === "activa" && (
           <section className="mt-7 rounded-xl border border-vs-linea bg-white p-5">
             <h2 className="font-display text-lg font-semibold">Agendar una clase</h2>
             <div className="mt-4">

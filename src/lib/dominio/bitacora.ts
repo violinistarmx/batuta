@@ -57,6 +57,8 @@ const ACCIONES: Record<string, Descripcion> = {
   "nota.crear": { texto: "Apuntó algo en su pizarra de dirección", grupo: "cuentas" },
   "nota.editar": { texto: "Editó algo de su pizarra de dirección", grupo: "cuentas" },
   "nota.eliminar": { texto: "Eliminó algo de su pizarra de dirección", grupo: "cuentas" },
+  "inscripcion.receso": { texto: "Puso a un alumno en receso académico", grupo: "alumnos" },
+  "inscripcion.reincorporar": { texto: "Reincorporó a un alumno tras un receso académico", grupo: "alumnos" },
   "inscripcion.responsable_pago": { texto: "Asignó el responsable de pago de un plan familiar", grupo: "alumnos", delicado: true },
   "ciclo.renovar": { texto: "Renovó el período", grupo: "alumnos" },
   "ciclo.cerrar": { texto: "Cerró el período", grupo: "alumnos" },

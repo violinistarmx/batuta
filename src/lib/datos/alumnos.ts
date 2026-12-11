@@ -198,6 +198,8 @@ export type ResumenAlumno = {
   telefono: string | null;
   estado: "activo" | "inactivo";
   tutor: string | null;
+  /** Tiene programas en receso académico y ninguno activo. */
+  enReceso: boolean;
 };
 
 export function listarAlumnos(alcance: Alcance, busqueda?: string): ResumenAlumno[] {
@@ -236,6 +238,10 @@ export function listarAlumnos(alcance: Alcance, busqueda?: string): ResumenAlumn
       telefono: alumnos.telefono,
       estado: alumnos.estado,
       tutor: sql<string | null>`GROUP_CONCAT(DISTINCT ${tutores.nombre})`,
+      enReceso: sql<number>`(
+        EXISTS (SELECT 1 FROM inscripciones r WHERE r.alumno_id = alumnos.id AND r.estado = 'suspendida')
+        AND NOT EXISTS (SELECT 1 FROM inscripciones r WHERE r.alumno_id = alumnos.id AND r.estado = 'activa')
+      )`,
     })
     .from(alumnos)
     .leftJoin(alumnosTutores, eq(alumnosTutores.alumnoId, alumnos.id))
@@ -244,7 +250,8 @@ export function listarAlumnos(alcance: Alcance, busqueda?: string): ResumenAlumn
     .where(activas.length ? and(...activas) : undefined)
     .orderBy(desc(alumnos.creadoEn))
     .limit(200)
-    .all();
+    .all()
+    .map((f) => ({ ...f, enReceso: Boolean(f.enReceso) }));
 }
 
 export function alumnoPorId(id: number, alcance: Alcance) {

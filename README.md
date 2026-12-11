@@ -950,6 +950,31 @@ un rol **secundario** que se suma a cualquier cuenta (Ajustes → Cuentas → la
 La lista no va dentro de «Pendientes» a propósito: los adeudos atrasados son muchos y la renovación
 quedaría fuera de los doce que se muestran. Tiene su propia tarjeta en el inicio y su pantalla.
 
+## Receso académico
+
+Para el alumno que **sigue inscrito pero cuyo proceso está detenido** (por ejemplo, los de Huepoxtla
+mientras no hay clases en su sede). Se llama *receso* y no «pausa»: es el término académico, y deja
+claro que no es una baja. En el perfil del alumno, el botón **Receso académico** abre la pantalla
+donde se eligen los programas, se escribe el motivo (con sugerencias), desde cuándo y el regreso
+estimado (opcional).
+
+- **Qué hace:** la inscripción pasa al estado `suspendida` (ya existía en el esquema, sin uso). Como
+  todo lo que pide renovar filtra por inscripciones `activa`, el alumno **deja de aparecer en «Por
+  renovar»** y en el aviso del tablero, y no se le generan cargos nuevos. No se puede renovar ni
+  agendar clases mientras dure (también se rechaza en el servidor).
+- **Qué se conserva:** expediente, pagos, créditos y su período. Lo ya adeudado sigue apareciendo
+  como adeudo: el receso detiene la renovación, no cancela lo que ya se cargó.
+- **Clases agendadas:** si tiene clases a partir de hoy hay que decidir: la casilla las cancela
+  (sin consumir créditos ni pagar al maestro). Sin marcarla, el receso se rechaza.
+- **Planes familiares:** el titular no puede entrar en receso mientras otros alumnos sigan en su plan
+  (su cargo los cubre); un integrante cubierto sí puede, y no se reincorpora mientras el titular siga
+  en receso.
+- **Reincorporar:** desde la misma pantalla. Regresa a `activa` con los créditos que tenía y vuelve
+  a «Por renovar» cuando le toque. También se puede dar de baja a quien está en receso.
+- Se ve en el perfil (aviso y marca en el programa), en la lista de alumnos y en la inscripción, y
+  queda en la bitácora (`inscripcion.receso`, `inscripcion.reincorporar`). Se necesita el permiso
+  `inscripciones.crear`. Migración `0028_receso_academico` (motivo y fechas; reversible).
+
 ## Pase de lista del maestro
 
 Lo primero que hace el maestro al llegar a su aula es **recibir al alumno y registrar su asistencia

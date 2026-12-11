@@ -11,6 +11,7 @@ import {
 } from "@/lib/datos/alumnos";
 import { clasesSugeridasDeInscripcion } from "@/lib/datos/clases";
 import { inscripcionesDe, integrantesDelPlan, planesQuePaga } from "@/lib/datos/inscripciones";
+import { inscripcionesParaReceso } from "@/lib/datos/receso";
 import { cargosDeAlumno, cargosDeAlumnoCancelados, pagosDeAlumno } from "@/lib/datos/finanzas";
 import { adeudoDe, resumirCobranza } from "@/lib/dominio/cobranza";
 import {
@@ -70,6 +71,7 @@ export default async function Expediente({ params }: { params: Promise<{ id: str
   const menor = esMenorDeEdad(alumno.fechaNacimiento);
   // Cuenta de responsable de pago: un adulto que paga un plan pero no toma clases.
   // Su expediente es solo contacto y cobranza; sin credencial, salud ni inscripciones.
+  const enReceso = inscripcionesParaReceso(alumno.id).filter((i) => i.estado === "suspendida");
   const cuenta = alumno.soloResponsable;
   const planesPagados = cuenta ? planesQuePaga(alumno.id) : [];
 
@@ -402,6 +404,16 @@ export default async function Expediente({ params }: { params: Promise<{ id: str
                 Escribir al tutor
               </Link>
             )}
+            {puedeInscribir && inscripciones.some((i) => i.estado === "activa" || i.estado === "suspendida") && (
+              <Link
+                id="receso-academico"
+                href={`/alumnos/${alumno.id}/receso`}
+                className="rounded-lg border border-vs-linea bg-white px-3.5 py-1.5 text-sm
+                           font-semibold no-underline transition hover:border-vs-naranja-700"
+              >
+                Receso académico
+              </Link>
+            )}
             {puedeInscribir && (
               <Link
                 href={`/alumnos/${alumno.id}/inscribir`}
@@ -414,6 +426,16 @@ export default async function Expediente({ params }: { params: Promise<{ id: str
               </Link>
             )}
           </div>
+
+          {enReceso.length > 0 && (
+            <p id="aviso-receso" className="mt-3 rounded-xl border border-vs-naranja bg-vs-crema px-4 py-3 text-sm">
+              <strong>En receso académico</strong>
+              {enReceso[0]?.recesoDesde && <> desde el {enReceso[0].recesoDesde.split("-").reverse().join("/")}</>}
+              {enReceso[0]?.recesoHasta && <> · regreso estimado el {enReceso[0].recesoHasta.split("-").reverse().join("/")}</>}
+              {enReceso[0]?.recesoMotivo && <> · {enReceso[0].recesoMotivo}</>}.{" "}
+              <span className="text-vs-tinta-2">No se le pide renovar mientras dure.</span>
+            </p>
+          )}
 
           {inscripciones.length === 0 ? (
             <p className="mt-3 rounded-xl border border-dashed border-vs-linea bg-white p-8 text-center text-sm text-vs-tinta-3">
@@ -434,7 +456,10 @@ export default async function Expediente({ params }: { params: Promise<{ id: str
                 >
                   <p className="flex flex-wrap items-baseline justify-between gap-2">
                     <span className="font-medium">{i.programa}</span>
-                    <span className="text-xs text-vs-tinta-3">{i.instrumento}</span>
+                    <span className="text-xs text-vs-tinta-3">
+                      {i.estado === "suspendida" && <span className="mr-1.5 rounded bg-vs-crema px-1.5 py-0.5 font-semibold">Receso académico</span>}
+                      {i.instrumento}
+                    </span>
                   </p>
                   <p className="mt-0.5 text-xs text-vs-tinta-3">{i.docente}</p>
 

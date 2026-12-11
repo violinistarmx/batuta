@@ -252,6 +252,11 @@ export function crearInscripcion(d: DatosInscripcion, usuarioId: number): number
  */
 export function renovarCiclo(inscripcionId: number, usuarioId: number): number {
   return db.transaction((tx) => {
+    const estadoActual = tx.select({ e: inscripciones.estado }).from(inscripciones)
+      .where(eq(inscripciones.id, inscripcionId)).get()?.e;
+    if (estadoActual === "suspendida") {
+      throw new Error("Esta inscripción está en receso académico: reincorpórala antes de renovar.");
+    }
     const vigente = tx.select().from(ciclos)
       .where(and(eq(ciclos.inscripcionId, inscripcionId), eq(ciclos.estado, "abierto")))
       .orderBy(desc(ciclos.numero)).get();
@@ -383,6 +388,9 @@ export function inscripcionPorId(id: number, alcance: Alcance) {
       fechaInicio: inscripciones.fechaInicio,
       fechaFin: inscripciones.fechaFin,
       notas: inscripciones.notas,
+      recesoDesde: inscripciones.recesoDesde,
+      recesoHasta: inscripciones.recesoHasta,
+      recesoMotivo: inscripciones.recesoMotivo,
     })
     .from(inscripciones)
     .innerJoin(alumnos, eq(alumnos.id, inscripciones.alumnoId))

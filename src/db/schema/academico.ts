@@ -36,6 +36,14 @@ export const inscripciones = sqliteTable("inscripciones", {
    */
   cubiertaPorId: integer("cubierta_por_id"),
   /**
+   * Receso académico (estado «suspendida»): desde cuándo, hasta cuándo se espera que regrese y por
+   * qué. El alumno sigue inscrito, con su expediente, pagos y créditos; solo se detiene su proceso:
+   * no se le pide renovar ni se le generan cargos nuevos mientras dure.
+   */
+  recesoDesde: text("receso_desde"),
+  recesoHasta: text("receso_hasta"),
+  recesoMotivo: text("receso_motivo"),
+  /**
    * En la inscripción titular de un plan familiar: la cuenta de pago a la que se le carga
    * el plan, cuando quien paga no es el alumno de esta inscripción (la mamá, no el niño).
    * NULL = se le carga a su propio alumno.

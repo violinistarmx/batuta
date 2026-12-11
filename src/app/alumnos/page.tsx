@@ -117,6 +117,11 @@ export default async function Alumnos({
                       >
                         {a.estado === "activo" ? "Activo" : "Inactivo"}
                       </span>
+                      {a.enReceso && (
+                        <span className="ml-1.5 rounded bg-vs-amarillo-suave px-2 py-0.5 text-[11px] font-semibold text-vs-tinta-2">
+                          Receso académico
+                        </span>
+                      )}
                     </td>
                   </tr>
                 ))}
