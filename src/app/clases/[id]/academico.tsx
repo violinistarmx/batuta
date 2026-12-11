@@ -3,6 +3,8 @@
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 
+import { CampoDictado, NotaDictado } from "@/components/campo-dictado";
+
 import {
   alternarTarea, asignarTarea, registrarAvance, subirPlaneacion,
   type EstadoPlaneacion, type EstadoProgreso, type EstadoTarea,
@@ -81,20 +83,18 @@ export function Planeacion({ claseId, actual }: { claseId: number; actual: Plane
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="flex flex-col gap-1.5">
           <label htmlFor="objetivos" className={etiqueta}>Objetivos</label>
-          <textarea id="objetivos" name="objetivos" rows={3} className={campo}
-                    defaultValue={actual?.objetivos ?? ""} />
+          <CampoDictado id="objetivos" name="objetivos" rows={3} defaultValue={actual?.objetivos ?? ""} nota={false} />
         </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="temas" className={etiqueta}>Temas trabajados</label>
-          <textarea id="temas" name="temas" rows={3} className={campo}
-                    defaultValue={actual?.temas ?? ""} />
+          <CampoDictado id="temas" name="temas" rows={3} defaultValue={actual?.temas ?? ""} nota={false} />
         </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="evaluacion" className={etiqueta}>Evaluación</label>
-          <textarea id="evaluacion" name="evaluacion" rows={3} className={campo}
-                    defaultValue={actual?.evaluacion ?? ""} />
+          <CampoDictado id="evaluacion" name="evaluacion" rows={3} defaultValue={actual?.evaluacion ?? ""} nota={false} />
         </div>
       </div>
+      <NotaDictado />
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="archivo" className={etiqueta}>
@@ -172,17 +172,18 @@ export function Tareas({ claseId, tareas }: { claseId: number; tareas: TareaFila
         <div className="grid gap-3 sm:grid-cols-[2fr_1fr_auto]">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="descripcion" className={etiqueta}>Qué debe practicar</label>
-            <input id="descripcion" name="descripcion" required className={campo} />
+            <CampoDictado id="descripcion" name="descripcion" linea required nota={false} />
           </div>
           <div className="flex flex-col gap-1.5">
             <label htmlFor="repertorio" className={etiqueta}>Repertorio</label>
-            <input id="repertorio" name="repertorio" className={campo} />
+            <CampoDictado id="repertorio" name="repertorio" linea nota={false} />
           </div>
           <div className="flex flex-col gap-1.5">
             <label htmlFor="fechaRevision" className={etiqueta}>Revisar el</label>
             <input id="fechaRevision" name="fechaRevision" type="date" className={campo} />
           </div>
         </div>
+        <NotaDictado />
 
         <div>
           <Enviar texto="Asignar tarea" pendiente="Asignando…" />
@@ -217,7 +218,7 @@ export function Avance({ claseId }: { claseId: number }) {
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="notas" className={etiqueta}>Notas del avance</label>
-        <textarea id="notas" name="notas" rows={3} required className={campo} />
+        <CampoDictado id="notas" name="notas" rows={3} required />
       </div>
 
       <div>

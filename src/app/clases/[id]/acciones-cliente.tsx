@@ -3,6 +3,8 @@
 import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 
+import { CampoDictado } from "@/components/campo-dictado";
+
 import {
   marcarAsistencia, posponer, type EstadoAsistencia, type EstadoPosponer,
 } from "../acciones";
@@ -101,7 +103,7 @@ export function Asistencia({ claseId, estadoActual, minutos = 60 }: { claseId: n
         <label htmlFor="observaciones" className="text-xs font-medium text-vs-tinta-2">
           Observaciones
         </label>
-        <textarea id="observaciones" name="observaciones" rows={2} className={campo} />
+        <CampoDictado id="observaciones" name="observaciones" rows={2} />
       </div>
 
       <div>
@@ -196,11 +198,9 @@ export function Posponer({
             </span>
           </label>
           {autorizar && (
-            <input
-              id="motivoExcepcion" name="motivoExcepcion" required
-              placeholder="Motivo de la excepción"
-              className={`${campo} mt-3 w-full`}
-            />
+            <div className="mt-3">
+              <CampoDictado id="motivoExcepcion" name="motivoExcepcion" linea required placeholder="Motivo de la excepción" />
+            </div>
           )}
         </div>
       )}

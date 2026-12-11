@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEventHandler } from "react";
+import { useEffect, useRef, useState, type KeyboardEventHandler, type RefObject } from "react";
 
 import { mensajeDeErrorDictado, unirDictado } from "@/lib/dominio/dictado";
 
@@ -25,45 +25,35 @@ function constructorDeVoz(): ConstructorReconocimiento | null {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
-const campo = "rounded-lg border border-vs-linea bg-white px-3 py-2 text-sm " +
-  "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-vs-naranja-700";
+/** ¿Este navegador sabe dictar? Se mira ya en el navegador: en el servidor no existe la API. */
+function useSoporteDictado(): boolean {
+  const [soportado, setSoportado] = useState(false);
+  useEffect(() => { setSoportado(constructorDeVoz() !== null); }, []);
+  return soportado;
+}
+
+type Campo = HTMLTextAreaElement | HTMLInputElement;
 
 /**
- * Cuadro de texto con micrófono para dictar. El botón va en la esquina de abajo a la derecha,
- * dentro del cuadro. Usa el reconocimiento de voz del propio navegador: sin cuentas ni costo.
- * Si el navegador no lo trae (Firefox, por ejemplo) el botón no aparece y todo sigue igual.
- *
- * Lo dictado se agrega al final del texto; mientras se habla se ve una vista previa debajo.
- * `alEnviar` (opcional) pinta la flecha ↵ junto al micrófono para guardar sin buscar el botón.
+ * El dictado de un campo de texto: pide el micrófono al navegador, escucha en español de México y va
+ * agregando lo dictado al final del campo. Un solo reconocimiento por campo; se corta al salir.
  */
-export function CampoDictado({
-  name, defaultValue = "", rows = 4, required, maxLength, placeholder, etiqueta, alTeclear, alEnviar,
-}: {
-  name: string; defaultValue?: string; rows?: number; required?: boolean; maxLength?: number;
-  placeholder?: string; etiqueta: string;
-  alTeclear?: KeyboardEventHandler<HTMLTextAreaElement>;
-  alEnviar?: () => void;
-}) {
-  const texto = useRef<HTMLTextAreaElement>(null);
+function useDictado(campo: RefObject<Campo | null>, maxLength?: number) {
   const reconocimiento = useRef<Reconocimiento | null>(null);
-  const [soportado, setSoportado] = useState(false);
   const [escuchando, setEscuchando] = useState(false);
   const [parcial, setParcial] = useState("");
   const [aviso, setAviso] = useState<string | null>(null);
 
-  // El soporte se mira ya en el navegador: en el servidor no hay API de voz.
-  useEffect(() => { setSoportado(constructorDeVoz() !== null); }, []);
-  // Al salir de la pantalla se corta el micrófono.
   useEffect(() => () => { reconocimiento.current?.abort(); }, []);
 
   function agregar(dictado: string) {
-    const el = texto.current;
+    const el = campo.current;
     if (!el) return;
     let nuevo = unirDictado(el.value, dictado);
     if (maxLength && nuevo.length > maxLength) nuevo = nuevo.slice(0, maxLength);
     el.value = nuevo;
     el.dispatchEvent(new Event("input", { bubbles: true }));
-    el.scrollTop = el.scrollHeight;
+    if (el instanceof HTMLTextAreaElement) el.scrollTop = el.scrollHeight;
   }
 
   function alternar() {
@@ -88,26 +78,73 @@ export function CampoDictado({
       setParcial(provisional);
     };
     r.onerror = (e) => setAviso(mensajeDeErrorDictado(e.error));
-    r.onend = () => {
-      setEscuchando(false);
-      setParcial("");
-      reconocimiento.current = null;
-    };
+    r.onend = () => { setEscuchando(false); setParcial(""); reconocimiento.current = null; };
     reconocimiento.current = r;
     try { r.start(); } catch { setAviso(mensajeDeErrorDictado("")); }
   }
 
+  return { escuchando, parcial, aviso, alternar };
+}
+
+const campoBase = "rounded-lg border border-vs-linea bg-white px-3 py-2 text-sm " +
+  "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-vs-naranja-700";
+
+/** La aclaración de privacidad del dictado: una sola vez por formulario, no por campo. */
+export function NotaDictado() {
+  const soportado = useSoporteDictado();
+  if (!soportado) return null;
+  return (
+    <p className="text-xs text-vs-tinta-3">
+      Dictado por voz: tu navegador procesa el audio en sus servidores (Chrome en los de Google, Safari en los de Apple).
+    </p>
+  );
+}
+
+/**
+ * Campo de texto con micrófono para dictar. El botón va en la esquina de abajo a la derecha del
+ * cuadro (en la orilla derecha si es de una sola línea). Usa el reconocimiento de voz del propio
+ * navegador: sin cuentas ni costo. Si el navegador no lo trae (Firefox) el botón no aparece y todo
+ * sigue funcionando escribiendo.
+ *
+ * Lo dictado se agrega al final del texto; mientras se habla se ve una vista previa debajo.
+ * `alEnviar` (opcional) pinta la flecha ↵ junto al micrófono para guardar sin buscar el botón.
+ * `nota` muestra la aclaración de privacidad bajo este campo (en formularios con varios, solo en uno).
+ */
+export function CampoDictado({
+  name, id, defaultValue = "", rows = 4, linea = false, required, maxLength, placeholder, etiqueta,
+  alTeclear, alEnviar, nota = true,
+}: {
+  name: string; id?: string; defaultValue?: string; rows?: number; linea?: boolean; required?: boolean;
+  maxLength?: number; placeholder?: string; etiqueta?: string;
+  alTeclear?: KeyboardEventHandler<HTMLTextAreaElement>;
+  alEnviar?: () => void;
+  nota?: boolean;
+}) {
+  const campo = useRef<Campo>(null);
+  const soportado = useSoporteDictado();
+  const { escuchando, parcial, aviso, alternar } = useDictado(campo, maxLength);
+
+  const comun = {
+    name, id, required, maxLength, placeholder, defaultValue, "aria-label": etiqueta,
+  };
+  const reserva = alEnviar && soportado ? "pr-24" : "pr-14";
+
   return (
     <div>
       <div className="relative">
-        <textarea
-          ref={texto} name={name} rows={rows} required={required} maxLength={maxLength}
-          defaultValue={defaultValue} placeholder={placeholder} aria-label={etiqueta}
-          onKeyDown={alTeclear}
-          className={`${campo} w-full ${soportado ? "pb-12" : ""}`}
-        />
+        {linea ? (
+          <input
+            {...comun} ref={campo as RefObject<HTMLInputElement>} type="text"
+            className={`${campoBase} w-full ${soportado || alEnviar ? reserva : ""}`}
+          />
+        ) : (
+          <textarea
+            {...comun} ref={campo as RefObject<HTMLTextAreaElement>} rows={rows} onKeyDown={alTeclear}
+            className={`${campoBase} w-full ${soportado ? "pb-12" : ""}`}
+          />
+        )}
         {(soportado || alEnviar) && (
-          <div className="absolute bottom-2 right-2 flex items-center gap-1.5">
+          <div className={`absolute right-2 flex items-center gap-1.5 ${linea ? "top-1/2 -translate-y-1/2" : "bottom-2"}`}>
             {alEnviar && (
               <button
                 type="button" onClick={alEnviar} aria-label="Guardar nota" title="Guardar (Ctrl + Enter)"
@@ -125,7 +162,7 @@ export function CampoDictado({
                 type="button" onClick={alternar} aria-pressed={escuchando}
                 aria-label={escuchando ? "Dejar de dictar" : "Dictar con la voz"}
                 title={escuchando ? "Dejar de dictar" : "Dictar con la voz"}
-                className={`grid h-9 w-9 place-items-center rounded-lg transition focus-visible:outline-2
+                className={`grid ${linea ? "h-8 w-8" : "h-9 w-9"} place-items-center rounded-lg transition focus-visible:outline-2
                             focus-visible:outline-offset-2 focus-visible:outline-vs-naranja-700 ${
                   escuchando
                     ? "bg-red-100 text-red-600 motion-safe:animate-pulse"
@@ -147,11 +184,7 @@ export function CampoDictado({
         </p>
       )}
       {aviso && <p role="alert" className="mt-1.5 text-xs text-red-800">{aviso}</p>}
-      {soportado && !escuchando && !aviso && (
-        <p className="mt-1.5 text-xs text-vs-tinta-3">
-          Dictado por voz: tu navegador procesa el audio en sus servidores (Chrome en los de Google, Safari en los de Apple).
-        </p>
-      )}
+      {nota && !escuchando && !aviso && <NotaDictado />}
     </div>
   );
 }

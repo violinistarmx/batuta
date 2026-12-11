@@ -1025,6 +1025,10 @@ distinguir acentos) y cada apunte se edita en su lugar o se elimina con confirma
   de México): sin cuentas ni costo. **El navegador procesa el audio en sus propios servidores** (Chrome en
   los de Google, Safari en los de Apple); la pantalla lo avisa. Donde no existe (Firefox) el micrófono
   no aparece y todo funciona escribiendo. No dicta signos de puntuación: se ponen a mano.
+- **El dictado también está en la pantalla de la clase:** observaciones de la asistencia, el motivo de
+  la autorización al posponer, la planeación (objetivos, temas y evaluación), las tareas (qué debe
+  practicar y repertorio) y las notas del avance. Es el mismo componente (`CampoDictado`): textos
+  largos o de una sola línea, con la aclaración de privacidad una vez por formulario.
 - Migración `0026_notas_direccion` (reversible; la reversa borra las notas).
 
 ## Productos y vales de entrega
