@@ -277,6 +277,7 @@ export type ClaseEnAgenda = {
   inscripcionId: number;
   llegadaEn: Date | null;
   retardoMinutos: number;
+  docenteId: number;
 };
 
 export function agendaEntre(desde: Date, hasta: Date, alcance: Alcance): ClaseEnAgenda[] {
@@ -302,6 +303,7 @@ export function agendaEntre(desde: Date, hasta: Date, alcance: Alcance): ClaseEn
       inscripcionId: clases.inscripcionId,
       llegadaEn: clases.llegadaEn,
       retardoMinutos: clases.retardoMinutos,
+      docenteId: clases.docenteId,
     })
     .from(clases)
     .innerJoin(inscripciones, eq(inscripciones.id, clases.inscripcionId))
@@ -444,4 +446,24 @@ export function clasesSugeridasDeInscripcion(inscripcionId: number, cicloIdDelPe
     .orderBy(asc(clases.iniciaEn))
     .all()
     .map((f) => lineaDeClase(fechaCivil(f.iniciaEn), horaCivil(f.iniciaEn), horaCivil(f.terminaEn)));
+}
+
+/**
+ * Las clases de un docente que están por pasar lista: programadas, ya en su ventana de registro
+ * (empieza `anticipoMinutos` antes de la clase) y de los últimos `diasAtras` días. Lo que ya está
+ * confirmado no entra, y lo más viejo tampoco: el pase de lista arranca ahora, no desde el pasado.
+ */
+export function pendientesDePaseDeLista(
+  docenteId: number, ahora: Date, anticipoMinutos: number, diasAtras = 7,
+): { id: number; iniciaEn: Date }[] {
+  return db.select({ id: clases.id, iniciaEn: clases.iniciaEn })
+    .from(clases)
+    .where(and(
+      eq(clases.docenteId, docenteId),
+      eq(clases.estado, "programada"),
+      gte(clases.iniciaEn, new Date(ahora.getTime() - diasAtras * 86_400_000)),
+      lte(clases.iniciaEn, new Date(ahora.getTime() + anticipoMinutos * 60_000)),
+    ))
+    .orderBy(asc(clases.iniciaEn))
+    .all();
 }

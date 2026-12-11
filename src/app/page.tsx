@@ -7,7 +7,8 @@ import { bitacora, configuracion, usuarios } from "@/db/schema/index";
 import { Bienvenida } from "@/components/bienvenida";
 import { Encabezado } from "@/components/encabezado";
 import { avisosSinLeer } from "@/lib/datos/avisos";
-import { alcanceDe, exigirSesionUsable, tienePermiso } from "@/lib/auth/permisos";
+import { alcanceDe, docenteIdDe, exigirSesionUsable, tienePermiso } from "@/lib/auth/permisos";
+import { pendientesDePaseDeLista } from "@/lib/datos/clases";
 import { alertasDe, clasesDeHoy, indicadores, renovacionesPendientes, ultimoRespaldo } from "@/lib/datos/tablero";
 import { valorEntero } from "@/lib/datos/ajustes";
 import { TarjetaRenovaciones } from "@/components/tarjeta-renovaciones";
@@ -65,6 +66,11 @@ export default async function Inicio({
   );
   const cuenta = contarPorSeveridad(alertas);
   const agenda = clasesDeHoy(alcance, hoy);
+  // Pase de lista: lo que esta persona tiene por registrar como maestro (también el director que da clases).
+  const miDocenteId = docenteIdDe(sesion.usuarioId);
+  const porPasarLista = miDocenteId !== null
+    ? pendientesDePaseDeLista(miDocenteId, ahora, valorEntero("asistencia_anticipo_minutos", 15))
+    : [];
   const ind = indicadores(alcance, hoy);
   const visibles = alertas.slice(0, 12);
 
@@ -113,7 +119,7 @@ export default async function Inicio({
             <span className="shrink-0 text-xs font-semibold text-vs-naranja-700">Leer →</span>
           </Link>
         )}
-        {alcance.tipo === "propio" && agenda.some((c) => c.estado === "programada") && (
+        {porPasarLista.length > 0 && (
           <Link
             href="/asistencia"
             className="entrar mb-6 flex items-center justify-between gap-3 rounded-xl border border-green-300 bg-green-50
@@ -121,10 +127,10 @@ export default async function Inicio({
           >
             <span>
               <strong className="font-semibold">
-                Pasa lista de tus clases de hoy
+                Tienes {porPasarLista.length} clase{porPasarLista.length === 1 ? "" : "s"} por pasar lista
               </strong>{" "}
               <span className="text-vs-tinta-2">
-                ({agenda.filter((c) => c.estado === "programada").length} por registrar): recibe al alumno y registra su asistencia.
+                Recibe al alumno y registra su asistencia y su hora de llegada.
               </span>
             </span>
             <span className="shrink-0 text-xs font-semibold text-green-800">Pase de lista →</span>

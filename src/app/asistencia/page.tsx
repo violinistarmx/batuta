@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { Encabezado } from "@/components/encabezado";
-import { alcanceDe, exigirPermiso } from "@/lib/auth/permisos";
+import { alcanceDe, docenteIdDe, exigirPermiso } from "@/lib/auth/permisos";
 import { valorEntero } from "@/lib/datos/ajustes";
 import { agendaEntre, type ClaseEnAgenda } from "@/lib/datos/clases";
 import { horaParaRecordatorio } from "@/lib/dominio/recordatorios";
@@ -19,9 +19,16 @@ const h = (d: Date) => horaParaRecordatorio(horaCivil(d));
  * alumno asistió, con retardo o no asistió, y a qué hora llegó. Un maestro ve solo sus clases
  * (el alcance lo pone `agendaEntre`); dirección ve las de todos.
  */
-export default async function PaseDeLista() {
+export default async function PaseDeLista({
+  searchParams,
+}: { searchParams: Promise<{ todas?: string }> }) {
   const sesion = await exigirPermiso("asistencia.registrar");
+  const { todas } = await searchParams;
   const alcance = alcanceDe(sesion);
+  // Quien dirige y además da clases pasa lista de SUS clases; con «todas» ve las de toda la academia.
+  const miDocenteId = docenteIdDe(sesion.usuarioId);
+  const soloMias = miDocenteId !== null && todas !== "1";
+  const propias = <T extends { docenteId: number }>(l: T[]) => (soloMias ? l.filter((c) => c.docenteId === miDocenteId) : l);
   const tolerancia = valorEntero("asistencia_tolerancia_minutos", 5);
   const anticipo = valorEntero("asistencia_anticipo_minutos", 15);
 
@@ -30,12 +37,12 @@ export default async function PaseDeLista() {
   const inicioHoy = inicioDelDiaEnMexico(hoy);
   const finHoy = finDelDiaEnMexico(hoy);
 
-  const deHoy = agendaEntre(inicioHoy, new Date(finHoy.getTime() + 1), alcance);
+  const deHoy = propias(agendaEntre(inicioHoy, new Date(finHoy.getTime() + 1), alcance));
   // Lo que quedó sin registrar de los últimos 7 días: un maestro que olvidó pasar lista lo hace aquí.
-  const atrasadas = agendaEntre(new Date(inicioHoy.getTime() - 7 * DIA), inicioHoy, alcance)
+  const atrasadas = propias(agendaEntre(new Date(inicioHoy.getTime() - 7 * DIA), inicioHoy, alcance))
     .filter((c) => c.estado === "programada")
     .sort((a, b) => b.iniciaEn.getTime() - a.iniciaEn.getTime());
-  const proximas = agendaEntre(new Date(finHoy.getTime() + 1), new Date(finHoy.getTime() + 8 * DIA), alcance)
+  const proximas = propias(agendaEntre(new Date(finHoy.getTime() + 1), new Date(finHoy.getTime() + 8 * DIA), alcance))
     .filter((c) => c.estado === "programada")
     .slice(0, 12);
 
@@ -60,6 +67,14 @@ export default async function PaseDeLista() {
       <main className="mx-auto max-w-3xl px-5 py-8">
         <h1 className="font-display text-3xl font-semibold tracking-tight">Pase de lista</h1>
         <p className="mt-1 text-sm text-vs-tinta-2">{fechaLarga(ahora)}</p>
+        {miDocenteId !== null && alcance.tipo === "todo" && (
+          <p className="mt-2 text-xs text-vs-tinta-3">
+            {soloMias ? "Se muestran tus clases como maestro. " : "Se muestran las clases de toda la academia. "}
+            <Link href={soloMias ? "/asistencia?todas=1" : "/asistencia"} className="underline">
+              {soloMias ? "Ver las de todos los maestros" : "Ver solo las mías"}
+            </Link>
+          </p>
+        )}
 
         <div className="mt-4 rounded-xl border border-vs-naranja bg-vs-crema px-4 py-3 text-sm">
           <p className="font-medium">Lo primero al llegar a tu aula: recibe al alumno y registra su asistencia.</p>

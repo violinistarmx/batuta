@@ -990,6 +990,12 @@ tablero): sus clases de hoy, cada una con su botón.
   sigue siendo cosa de dirección.
 - Se puede empezar a pasar lista 15 minutos antes de la clase, no antes. Lo que un maestro olvidó
   registrar de los últimos 7 días aparece aparte, y se ven también sus próximos 7 días.
+- **Director que también da clases:** si su cuenta tiene ficha de docente, el menú le muestra
+  «Pase de lista» y la pantalla le enseña **sus** clases (con un enlace para ver las de toda la
+  academia). Su tablero y su **agenda** le avisan «Tienes N clases por pasar lista»; en la agenda,
+  sus clases pendientes traen «Pasar lista →» y las de otros maestros que siguen sin asistencia salen
+  como «Sin asistencia». Lo ya confirmado no cuenta ni avisa, y el aviso arranca con los últimos 7
+  días: el pase de lista empieza ahora, no desde el pasado.
 - Ven y registran **solo sus clases**; dirección ve las de todos. Cada registro queda en la bitácora
   (`clase.asistencia`, con `via: pase_de_lista`, la hora de llegada y el retardo) y la clase muestra
   «Llegada del alumno · a tiempo / retardo de N min».

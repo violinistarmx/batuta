@@ -118,6 +118,16 @@ export type Alcance =
   | { tipo: "todo" }
   | { tipo: "propio"; docenteId: number | null };
 
+/**
+ * El docente al que pertenece esta cuenta, si lo hay. Quien dirige la academia y además da clases
+ * (director y maestro a la vez) tiene ficha de docente aunque su rol principal no sea «docente»:
+ * es lo que decide si pasa lista de sus propias clases.
+ */
+export const docenteIdDe = cache((usuarioId: number): number | null => {
+  const fila = db.select({ id: docentes.id }).from(docentes).where(eq(docentes.usuarioId, usuarioId)).get();
+  return fila?.id ?? null;
+});
+
 export const alcanceDe = cache((sesion: Sesion): Alcance => {
   // Basta un rol que no sea docente para ver a todos los alumnos. Una maestra que
   // además es administradora administra a todos, no solo a sus propios alumnos.

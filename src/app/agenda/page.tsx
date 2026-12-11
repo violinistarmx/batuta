@@ -1,8 +1,9 @@
 import Link from "next/link";
 
 import { Encabezado } from "@/components/encabezado";
-import { alcanceDe, exigirPermiso } from "@/lib/auth/permisos";
-import { agendaEntre } from "@/lib/datos/clases";
+import { alcanceDe, docenteIdDe, exigirPermiso } from "@/lib/auth/permisos";
+import { valorEntero } from "@/lib/datos/ajustes";
+import { agendaEntre, pendientesDePaseDeLista } from "@/lib/datos/clases";
 import { fechaLarga } from "@/lib/formato";
 import { hoyEnMexico, horaCivil, instanteEnMexico } from "@/lib/zona";
 
@@ -57,6 +58,17 @@ export default async function Agenda({
     alcanceDe(sesion),
   );
 
+  // Aviso de pase de lista: lo que SU persona (director o maestro) tiene por registrar. Lo ya
+  // confirmado no cuenta; la cuenta arranca con los últimos 7 días.
+  const anticipo = valorEntero("asistencia_anticipo_minutos", 15);
+  const miDocenteId = docenteIdDe(sesion.usuarioId);
+  const ahora = new Date();
+  const misPendientes = miDocenteId !== null ? pendientesDePaseDeLista(miDocenteId, ahora, anticipo) : [];
+  const idsPendientes = new Set(misPendientes.map((c) => c.id));
+  // Una clase está «por pasar lista» cuando sigue programada y ya está en su ventana (o ya pasó).
+  const porPasarLista = (c: { estado: string; iniciaEn: Date }) =>
+    c.estado === "programada" && c.iniciaEn.getTime() <= ahora.getTime() + anticipo * 60_000;
+
   const porDia = new Map<string, typeof clases>();
   for (let i = 0; i < dias; i++) porDia.set(sumarDiasTexto(inicio, i), []);
   for (const c of clases) {
@@ -108,6 +120,20 @@ export default async function Agenda({
           </div>
         </div>
 
+        {misPendientes.length > 0 && (
+          <Link
+            href="/asistencia"
+            id="aviso-pase-de-lista"
+            className="mt-5 flex items-center justify-between gap-3 rounded-xl border border-green-300 bg-green-50 px-4 py-3 text-sm no-underline transition hover:bg-green-100"
+          >
+            <span>
+              <strong>Tienes {misPendientes.length} clase{misPendientes.length === 1 ? "" : "s"} por pasar lista.</strong>{" "}
+              <span className="text-vs-tinta-2">Recibe al alumno y registra su asistencia y su hora de llegada.</span>
+            </span>
+            <span className="shrink-0 text-xs font-semibold text-green-800">Pase de lista →</span>
+          </Link>
+        )}
+
         <div className="mt-7 flex flex-col gap-5">
           {[...porDia.entries()].map(([fecha, lista]) => (
             <section key={fecha}>
@@ -127,10 +153,11 @@ export default async function Agenda({
                   {lista.map((c) => (
                     <li key={c.id}>
                       <Link
-                        href={`/clases/${c.id}`}
-                        className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border
-                                   border-vs-linea bg-white px-4 py-3 no-underline transition
-                                   hover:border-vs-naranja-700"
+                        href={idsPendientes.has(c.id) ? `/asistencia#clase-${c.id}` : `/clases/${c.id}`}
+                        className={`flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border bg-white px-4 py-3
+                                    no-underline transition hover:border-vs-naranja-700 ${
+                          porPasarLista(c) ? "border-green-300" : "border-vs-linea"
+                        }`}
                       >
                         <span className="font-mono text-sm tabular-nums">
                           {horaCivil(c.iniciaEn)}–{horaCivil(c.terminaEn)}
@@ -147,7 +174,12 @@ export default async function Agenda({
                             recuperación
                           </span>
                         )}
-                        <span className={`ml-auto rounded px-2 py-0.5 text-[11px] font-semibold ${ESTADO_ESTILO[c.estado]}`}>
+                        {porPasarLista(c) && (
+                          <span className="ml-auto rounded bg-green-100 px-2 py-0.5 text-[11px] font-semibold text-green-900">
+                            {idsPendientes.has(c.id) ? "Pasar lista →" : "Sin asistencia"}
+                          </span>
+                        )}
+                        <span className={`${porPasarLista(c) ? "" : "ml-auto"} rounded px-2 py-0.5 text-[11px] font-semibold ${ESTADO_ESTILO[c.estado]}`}>
                           {ESTADO_TEXTO[c.estado]}
                         </span>
                       </Link>

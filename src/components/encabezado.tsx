@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { Campana } from "@/components/campana";
 import { ControlFondo } from "@/components/control-fondo";
-import { permisosDe } from "@/lib/auth/permisos";
+import { docenteIdDe, permisosDe } from "@/lib/auth/permisos";
 import type { Sesion } from "@/lib/auth/sesion";
 import { avisosSinLeer } from "@/lib/datos/avisos";
 import { rutaInicialDeAjustes, rutaInicialDeFinanzas } from "@/lib/navegacion";
@@ -30,7 +30,7 @@ export function Encabezado(
     { href: "/", texto: "Tablero", clave: "tablero" },
     { href: "/agenda", texto: "Agenda", clave: "agenda" },
     // El pase de lista es del maestro: lo primero que hace al llegar a su aula.
-    permisos.has("asistencia.registrar") && sesion.roles.includes("docente")
+    permisos.has("asistencia.registrar") && (sesion.roles.includes("docente") || docenteIdDe(sesion.usuarioId) !== null)
       ? { href: "/asistencia", texto: "Pase de lista", clave: "asistencia" }
       : null,
     { href: "/alumnos", texto: "Alumnos", clave: "alumnos" },
