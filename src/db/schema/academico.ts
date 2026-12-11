@@ -99,6 +99,10 @@ export const clases = sqliteTable("clases", {
   observaciones: text("observaciones"),
   registradoPor: integer("registrado_por").references(() => usuarios.id),
   registradoEn: integer("registrado_en", { mode: "timestamp" }),
+  /** Hora real en que llegó el alumno, registrada por el maestro al recibirlo. NULL = sin registrar. */
+  llegadaEn: integer("llegada_en", { mode: "timestamp" }),
+  /** Minutos de retardo respecto del inicio; 0 si llegó dentro de la tolerancia. */
+  retardoMinutos: integer("retardo_minutos").notNull().default(0),
   /** Identificador del evento en Google Calendar. Hace idempotente la sincronizacion. */
   eventoExternoId: text("evento_externo_id"),
   creadoEn: integer("creado_en", { mode: "timestamp" }).notNull().default(sql`(unixepoch())`),

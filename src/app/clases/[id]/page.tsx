@@ -158,6 +158,15 @@ export default async function Clase({
           </div>
         )}
 
+        {clase.estado === "asistio" && clase.llegadaEn && (
+          <p className={`mt-4 rounded-lg border px-4 py-2.5 text-sm ${
+            clase.retardoMinutos > 0 ? "border-amber-300 bg-amber-50 text-amber-900" : "border-green-200 bg-green-50 text-green-900"
+          }`}>
+            <strong>Llegada del alumno:</strong> {horaParaRecordatorio(horaCivil(clase.llegadaEn))} ·{" "}
+            {clase.retardoMinutos > 0 ? `retardo de ${clase.retardoMinutos} min` : "a tiempo"}
+          </p>
+        )}
+
         {clase.origen === "recuperacion" && (
           <p className="mt-4 rounded-lg border border-vs-linea bg-vs-crema px-4 py-2.5 text-sm">
             Clase de <strong>recuperación</strong>. No se puede volver a posponer: ya es la

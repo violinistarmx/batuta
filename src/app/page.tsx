@@ -113,6 +113,23 @@ export default async function Inicio({
             <span className="shrink-0 text-xs font-semibold text-vs-naranja-700">Leer →</span>
           </Link>
         )}
+        {alcance.tipo === "propio" && agenda.some((c) => c.estado === "programada") && (
+          <Link
+            href="/asistencia"
+            className="entrar mb-6 flex items-center justify-between gap-3 rounded-xl border border-green-300 bg-green-50
+                       px-4 py-3 text-sm no-underline transition hover:bg-green-100"
+          >
+            <span>
+              <strong className="font-semibold">
+                Pasa lista de tus clases de hoy
+              </strong>{" "}
+              <span className="text-vs-tinta-2">
+                ({agenda.filter((c) => c.estado === "programada").length} por registrar): recibe al alumno y registra su asistencia.
+              </span>
+            </span>
+            <span className="shrink-0 text-xs font-semibold text-green-800">Pase de lista →</span>
+          </Link>
+        )}
         <header className="flex items-end justify-between gap-4">
           <div>
             <p className="text-[11px] uppercase tracking-[0.16em] text-vs-tinta-3">

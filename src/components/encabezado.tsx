@@ -29,6 +29,10 @@ export function Encabezado(
   const enlaces = (soloSalir ? [] : [
     { href: "/", texto: "Tablero", clave: "tablero" },
     { href: "/agenda", texto: "Agenda", clave: "agenda" },
+    // El pase de lista es del maestro: lo primero que hace al llegar a su aula.
+    permisos.has("asistencia.registrar") && sesion.roles.includes("docente")
+      ? { href: "/asistencia", texto: "Pase de lista", clave: "asistencia" }
+      : null,
     { href: "/alumnos", texto: "Alumnos", clave: "alumnos" },
     rutaFinanzas
       ? { href: rutaFinanzas, texto: "Finanzas", clave: "finanzas" }

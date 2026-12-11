@@ -950,6 +950,31 @@ un rol **secundario** que se suma a cualquier cuenta (Ajustes → Cuentas → la
 La lista no va dentro de «Pendientes» a propósito: los adeudos atrasados son muchos y la renovación
 quedaría fuera de los doce que se muestran. Tiene su propia tarjeta en el inicio y su pantalla.
 
+## Pase de lista del maestro
+
+Lo primero que hace el maestro al llegar a su aula es **recibir al alumno y registrar su asistencia
+y su hora de llegada**. Para eso tiene la opción **Pase de lista** en su menú (y un aviso en su
+tablero): sus clases de hoy, cada una con su botón.
+
+- **Tolerancia de 5 minutos.** Desde que empieza la clase tiene 5 minutos para recibir al alumno y
+  registrarlo como **Asistió**; la tarjeta lo dice y cuenta los minutos que quedan. Pasada la
+  tolerancia, «Asistió» se deshabilita y la llegada se registra como **Asistió con retardo**,
+  capturando a qué hora llegó (el retardo se cuenta desde el inicio de la clase).
+- **No asistió** se habilita cuando termina la tolerancia (el alumno puede estar llegando), pide
+  confirmación y cuenta como falta sin aviso: consume la clase, cláusula 4ª. La falta justificada
+  sigue siendo cosa de dirección.
+- Se puede empezar a pasar lista 15 minutos antes de la clase, no antes. Lo que un maestro olvidó
+  registrar de los últimos 7 días aparece aparte, y se ven también sus próximos 7 días.
+- Ven y registran **solo sus clases**; dirección ve las de todos. Cada registro queda en la bitácora
+  (`clase.asistencia`, con `via: pase_de_lista`, la hora de llegada y el retardo) y la clase muestra
+  «Llegada del alumno · a tiempo / retardo de N min».
+- La asistencia sigue siendo el mismo estado de siempre (`asistio`, `falta`) y consume los mismos
+  créditos: el pase de lista solo agrega la hora de llegada y el retardo (`clases.llegada_en`,
+  `clases.retardo_minutos`, migración `0027_asistencia_llegada`, reversible).
+- Los dos números son ajustes de dirección: `asistencia_tolerancia_minutos` (5) y
+  `asistencia_anticipo_minutos` (15), en Ajustes → Decisiones de dirección. Las reglas están en
+  `src/lib/dominio/pase-lista.ts`.
+
 ## Pizarra de dirección
 
 Dentro de **Mensajes**, la pestaña **Pizarra** es la libreta del director para apuntar en el momento

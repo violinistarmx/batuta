@@ -105,6 +105,12 @@ export function registrarAsistencia(
   nuevo: EstadoClase,
   usuarioId: number,
   observaciones: string | null,
+  /**
+   * Pase de lista del maestro: hora de llegada y retardo. Sin este argumento (el formulario de
+   * dirección) la llegada ya registrada se conserva si la clase sigue como «asistió» y se borra
+   * si pasa a cualquier otro estado.
+   */
+  llegada?: { llegadaEn: Date | null; retardoMinutos: number },
 ): { anterior: EstadoClase; movimiento: number } {
   return db.transaction((tx) => {
     const clase = tx.select({
@@ -129,6 +135,9 @@ export function registrarAsistencia(
       observaciones,
       registradoPor: usuarioId,
       registradoEn: new Date(),
+      ...(llegada !== undefined
+        ? { llegadaEn: llegada.llegadaEn, retardoMinutos: llegada.retardoMinutos }
+        : nuevo === "asistio" ? {} : { llegadaEn: null, retardoMinutos: 0 }),
     }).where(eq(clases.id, claseId)).run();
 
     if (mov) {
@@ -266,6 +275,8 @@ export type ClaseEnAgenda = {
   programa: string;
   instrumento: string;
   inscripcionId: number;
+  llegadaEn: Date | null;
+  retardoMinutos: number;
 };
 
 export function agendaEntre(desde: Date, hasta: Date, alcance: Alcance): ClaseEnAgenda[] {
@@ -289,6 +300,8 @@ export function agendaEntre(desde: Date, hasta: Date, alcance: Alcance): ClaseEn
       programa: programas.nombre,
       instrumento: instrumentos.nombre,
       inscripcionId: clases.inscripcionId,
+      llegadaEn: clases.llegadaEn,
+      retardoMinutos: clases.retardoMinutos,
     })
     .from(clases)
     .innerJoin(inscripciones, eq(inscripciones.id, clases.inscripcionId))
@@ -338,6 +351,8 @@ export function clasePorId(id: number, alcance: Alcance) {
       origen: clases.origen,
       modalidad: clases.modalidad,
       observaciones: clases.observaciones,
+      llegadaEn: clases.llegadaEn,
+      retardoMinutos: clases.retardoMinutos,
       alumnoId: alumnos.id,
       alumno: alumnos.nombre,
       docenteId: clases.docenteId,
