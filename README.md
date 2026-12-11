@@ -950,6 +950,31 @@ un rol **secundario** que se suma a cualquier cuenta (Ajustes → Cuentas → la
 La lista no va dentro de «Pendientes» a propósito: los adeudos atrasados son muchos y la renovación
 quedaría fuera de los doce que se muestran. Tiene su propia tarjeta en el inicio y su pantalla.
 
+## Seguimiento docente (solo dirección)
+
+Menú **Docentes** (permiso `seguimiento.docente`, solo director): el control de lo que pasa con los maestros.
+
+- **Planeaciones, semana por semana.** Por cada maestro: cuántas clases tiene, cuántas planeaciones
+  subió, cuántas están **atrasadas** (la clase ya se dio sin planeación) y cuántas **por subir**
+  (la clase empieza en menos de `planeacion_anticipo_horas`, 24 por omisión), y su cumplimiento. Las
+  canceladas y reprogramadas no exigen nada; lo que aún está lejos no se le reclama al maestro.
+- **Avisos.** En el tablero del director: «Planeaciones por pedir: N» (atrasadas + por subir, de los
+  últimos 14 días) y «Planeaciones nuevas: N» (lo que subieron o actualizaron desde su última visita
+  al seguimiento; ver la semana actual cuenta como visita, `seguimiento_visto`). Para dirección esos
+  avisos reemplazan la alerta «Sin planeación» de cada clase.
+- **Ver lo que suben.** Cada maestro tiene su detalle: sus clases de la semana con el estado de cada
+  planeación, la planeación misma (objetivos, temas, evaluación y su archivo) y **cómo van sus
+  alumnos** (último avance, valoración y cuántos registros en 30 días). Dirección ve también las suyas
+  si es docente.
+- **Pedir lo que falta por WhatsApp.** En el detalle, un botón abre el chat directo con el teléfono
+  del maestro con el mensaje escrito: se eligen las clases (las pendientes vienen marcadas) y uno de
+  **8 mensajes** (cordial, breve, recordatorio amable, pensando en los padres, cierre de semana, clases
+  ya impartidas, agradecimiento primero, formal). Cada línea lleva día, hora, alumno y **número de
+  clase del período** («clase 3 de 4»), y todos cierran agradeciendo la información para coordinarla con
+  padres y tutores y que vean el avance y el progreso de sus hijos. Los textos están en
+  `src/lib/dominio/mensajes-planeacion.ts`; las reglas, en `seguimiento.ts`.
+- Migración `0029_seguimiento_docente` (tabla de última visita; reversible).
+
 ## Receso académico
 
 Para el alumno que **sigue inscrito pero cuyo proceso está detenido** (por ejemplo, los de Huepoxtla

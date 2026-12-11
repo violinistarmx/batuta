@@ -10,6 +10,15 @@ const MESES = [
 ];
 const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 
+/** «2026-12-14» → «Lunes 14 de diciembre». Si no es una fecha civil, se devuelve tal cual. */
+export function fechaConDia(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
+  if (!m) return iso;
+  // Mediodía UTC: el día de la semana no se corre por la zona horaria del servidor.
+  const dia = DIAS[new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12)).getUTCDay()]!;
+  return `${dia.charAt(0).toUpperCase()}${dia.slice(1)} ${Number(m[3])} de ${MESES[Number(m[2]) - 1]}`;
+}
+
 /** «2026-11-21» → «21 nov 2026». Si no es una fecha civil, se devuelve tal cual. */
 export function fechaCorta(iso: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());

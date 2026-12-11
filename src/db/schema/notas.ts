@@ -19,3 +19,12 @@ export const notasDireccion = sqliteTable("notas_direccion", {
   creadoEn: integer("creado_en", { mode: "timestamp" }).notNull().default(sql`(unixepoch())`),
   actualizadoEn: integer("actualizado_en", { mode: "timestamp" }).notNull().default(sql`(unixepoch())`),
 }, (t) => [index("ix_notas_direccion_usuario").on(t.usuarioId, t.fijada, t.actualizadoEn)]);
+
+/**
+ * Seguimiento docente: cuándo vio la dirección por última vez lo que suben los maestros. Lo que
+ * llegó después de esta fecha es «nuevo» en el aviso del tablero.
+ */
+export const seguimientoVisto = sqliteTable("seguimiento_visto", {
+  usuarioId: integer("usuario_id").primaryKey().references(() => usuarios.id, { onDelete: "cascade" }),
+  vistoEn: integer("visto_en", { mode: "timestamp" }).notNull(),
+});

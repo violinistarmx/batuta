@@ -54,6 +54,9 @@ export function Encabezado(
     permisos.has("vales.entregar")
       ? { href: "/entregas", texto: "Entregas", clave: "entregas" }
       : null,
+    permisos.has("seguimiento.docente")
+      ? { href: "/seguimiento", texto: "Docentes", clave: "seguimiento" }
+      : null,
     permisos.has("renovaciones.leer")
       ? { href: "/renovaciones", texto: "Por renovar", clave: "renovaciones" }
       : null,

@@ -9,10 +9,12 @@ import { Encabezado } from "@/components/encabezado";
 import { avisosSinLeer } from "@/lib/datos/avisos";
 import { alcanceDe, docenteIdDe, exigirSesionUsable, tienePermiso } from "@/lib/auth/permisos";
 import { pendientesDePaseDeLista } from "@/lib/datos/clases";
+import { clasesParaSeguimiento, novedadesDePlaneacion, seguimientoVistoEn } from "@/lib/datos/seguimiento";
+import { estadoDePlaneacion } from "@/lib/dominio/seguimiento";
 import { alertasDe, clasesDeHoy, indicadores, renovacionesPendientes, ultimoRespaldo } from "@/lib/datos/tablero";
 import { valorEntero } from "@/lib/datos/ajustes";
 import { TarjetaRenovaciones } from "@/components/tarjeta-renovaciones";
-import { contarPorSeveridad, type Severidad } from "@/lib/dominio/alertas";
+import { contarPorSeveridad, ordenarAlertas, type Severidad } from "@/lib/dominio/alertas";
 import { fechaLarga, hora, saludo } from "@/lib/formato";
 import { hoyEnMexico, horaCivil } from "@/lib/zona";
 
@@ -63,7 +65,36 @@ export default async function Inicio({
     ultimoRespaldo(),
     tienePermiso(sesion, "inventario.gestionar"),
     tienePermiso(sesion, "recitales.gestionar"),
+    tienePermiso(sesion, "seguimiento.docente"),
   );
+  // Seguimiento docente (solo dirección): planeaciones atrasadas o por subir, y lo nuevo que subieron.
+  if (tienePermiso(sesion, "seguimiento.docente")) {
+    const anticipoH = valorEntero("planeacion_anticipo_horas", 24);
+    const exigibles = clasesParaSeguimiento(
+      new Date(ahora.getTime() - 14 * 86_400_000), new Date(ahora.getTime() + anticipoH * 3_600_000),
+    ).map((f) => estadoDePlaneacion({ estado: f.estado, iniciaEn: f.iniciaEn, tienePlaneacion: f.planeacion !== null }, ahora, anticipoH));
+    const atrasadas = exigibles.filter((e) => e === "atrasada").length;
+    const porSubir = exigibles.filter((e) => e === "por_subir").length;
+    if (atrasadas + porSubir > 0) {
+      alertas.push({
+        clase: "seguimiento", severidad: atrasadas > 0 ? "pronto" : "informativa",
+        titulo: `Planeaciones por pedir: ${atrasadas + porSubir}`,
+        detalle: `${atrasadas} atrasada${atrasadas === 1 ? "" : "s"} (la clase ya se dio) · ${porSubir} por subir en las próximas ${anticipoH} h`,
+        href: "/seguimiento", peso: atrasadas * 10 + porSubir,
+      });
+    }
+    const nuevas = novedadesDePlaneacion(seguimientoVistoEn(sesion.usuarioId), ahora).length;
+    if (nuevas > 0) {
+      alertas.push({
+        clase: "seguimiento", severidad: "informativa",
+        titulo: `Planeaciones nuevas: ${nuevas}`,
+        detalle: "Los maestros subieron planeaciones desde tu última visita",
+        href: "/seguimiento", peso: nuevas,
+      });
+    }
+  }
+  // Las de seguimiento llegaron después del orden de `alertasDe`: se reordena todo junto.
+  alertas.splice(0, alertas.length, ...ordenarAlertas(alertas));
   const cuenta = contarPorSeveridad(alertas);
   const agenda = clasesDeHoy(alcance, hoy);
   // Pase de lista: lo que esta persona tiene por registrar como maestro (también el director que da clases).

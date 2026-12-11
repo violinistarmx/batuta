@@ -63,6 +63,8 @@ export function alertasDe(
   ultimoRespaldo: string | null = null,
   verInventario = false,
   verRecitales = false,
+  /** La dirección ve el seguimiento docente: ahí se agrupa lo de planeaciones, sin una alerta por clase. */
+  verSeguimiento = false,
 ): Alerta[] {
   const alertas: Alerta[] = [];
   const delDocente = filtroDocente(alcance);
@@ -112,7 +114,7 @@ export function alertasDe(
     .orderBy(asc(clases.iniciaEn))
     .all();
 
-  for (const c of sinPlaneacion) {
+  for (const c of verSeguimiento ? [] : sinPlaneacion) {
     alertas.push({
       clase: "planeacion",
       severidad: "informativa",
