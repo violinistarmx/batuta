@@ -115,7 +115,7 @@ export function registrarAsistencia(
   return db.transaction((tx) => {
     const clase = tx.select({
       id: clases.id, cicloId: clases.cicloId, estado: clases.estado, minutos: clases.minutos,
-      minutosPerCredito: programas.minutosPerCredito,
+      origen: clases.origen, minutosPerCredito: programas.minutosPerCredito,
     }).from(clases)
       .innerJoin(inscripciones, eq(inscripciones.id, clases.inscripcionId))
       .innerJoin(programas, eq(programas.id, inscripciones.programaId))
@@ -128,7 +128,9 @@ export function registrarAsistencia(
     // Ejemplos: Dibujo (minutosPerCredito=90): sesión 90 min → 1 crédito.
     //           Allegro (minutosPerCredito=60): sesión 120 min → 2 créditos.
     const creditosAConsumir = Math.max(1, Math.round(clase.minutos / clase.minutosPerCredito));
-    const mov = movimientoPorCambio(anterior, nuevo, creditosAConsumir);
+    // Una reposición (origen «extra») salda clases que se le debían al alumno de períodos ya
+    // pagados: se registra su asistencia, pero no toca los créditos del período donde se anota.
+    const mov = clase.origen === "extra" ? null : movimientoPorCambio(anterior, nuevo, creditosAConsumir);
 
     tx.update(clases).set({
       estado: nuevo,
@@ -152,6 +154,28 @@ export function registrarAsistencia(
     }
 
     return { anterior, movimiento: mov?.delta ?? 0 };
+  });
+}
+
+/**
+ * Anota una clase de reposición en un período: una sesión que se le debía al alumno (porque se
+ * fue reprogramando) y que ya estaba pagada. Queda como clase de origen «extra», con su
+ * asistencia, sin consumir créditos y fuera de la numeración «n de M» del período.
+ */
+export function registrarReposicion(
+  d: Omit<DatosClase, "origen" | "claseOriginalId">,
+  estado: "asistio" | "falta" | "falta_justificada" | "programada",
+  observaciones: string | null,
+  usuarioId: number,
+): number {
+  return db.transaction((tx) => {
+    const id = crearClase({ ...d, origen: "extra" }, tx);
+    tx.update(clases).set({
+      estado,
+      observaciones,
+      ...(estado === "programada" ? {} : { registradoPor: usuarioId, registradoEn: new Date() }),
+    }).where(eq(clases.id, id)).run();
+    return id;
   });
 }
 

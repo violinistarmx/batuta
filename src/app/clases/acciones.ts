@@ -11,6 +11,7 @@ import { registrar } from "@/lib/bitacora";
 import { sincronizarConGoogleCalendar } from "@/lib/datos/calendario";
 import {
   clasePorId, conflictosDe, corregirClase, crearClase, posponerClase, registrarAsistencia,
+  registrarReposicion,
 } from "@/lib/datos/clases";
 import { inscripcionPorId } from "@/lib/datos/inscripciones";
 import { describirConflicto } from "@/lib/dominio/conflictos";
@@ -128,6 +129,93 @@ export async function agendar(
   revalidatePath(`/inscripciones/${d.inscripcionId}`);
   revalidatePath("/agenda");
   return {};
+}
+
+// ------------------------------------------------------------- reposición ---
+
+const Reposicion = Agendar.extend({
+  estado: z.enum(["asistio", "falta", "falta_justificada", "programada"]),
+  observaciones: z.string().trim().max(500).transform((s) => (s === "" ? null : s)),
+});
+
+export type EstadoReposicion = { error?: string; conflictos?: string[]; ok?: string };
+
+/**
+ * Agrega una clase de reposición a un período (ver registrarReposicion). Si ya pasó, se anota
+ * con su asistencia sin revisar choques: la clase ya ocurrió. Si es futura, se valida el horario
+ * igual que al agendar.
+ */
+export async function agregarReposicion(
+  _previo: EstadoReposicion,
+  datos: FormData,
+): Promise<EstadoReposicion> {
+  const sesion = await exigirPermiso("clases.crear");
+
+  const parsed = Reposicion.safeParse({
+    inscripcionId: datos.get("inscripcionId"),
+    cicloId: datos.get("cicloId"),
+    fecha: datos.get("fecha"),
+    hora: datos.get("hora"),
+    duracion: datos.get("duracion"),
+    aulaId: datos.get("aulaId") || "0",
+    modalidad: datos.get("modalidad") ?? "presencial",
+    estado: datos.get("estado") ?? "asistio",
+    observaciones: datos.get("observaciones") ?? "",
+  });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Revisa los datos." };
+
+  const d = parsed.data;
+  const insc = inscripcionPorId(d.inscripcionId, alcanceDe(sesion));
+  if (!insc) return { error: "No se encontró la inscripción." };
+
+  const ciclo = db.select().from(ciclos).where(eq(ciclos.id, d.cicloId)).get();
+  if (!ciclo || ciclo.inscripcionId !== d.inscripcionId) {
+    return { error: "El período no corresponde a esta inscripción." };
+  }
+
+  const iniciaEn = instanteEnMexico(d.fecha, d.hora);
+  const yaPaso = iniciaEn.getTime() <= Date.now();
+  if (!yaPaso && d.estado !== "programada") {
+    return { error: "Esa clase aún no ocurre: márcala como «Por impartir» o corrige la fecha." };
+  }
+  if (yaPaso && d.estado === "programada") {
+    return { error: "Esa clase ya pasó: marca si asistió o faltó." };
+  }
+
+  const aulaId = d.modalidad === "en_linea" ? null : (d.aulaId || null);
+  if (!yaPaso) {
+    if (d.modalidad === "presencial" && !aulaId) return { error: "Una clase presencial necesita cubículo." };
+    const choques = conflictosDe({
+      inscripcionId: d.inscripcionId, alumnoId: insc.alumnoId, docenteId: insc.docenteId,
+      aulaId, iniciaEn, minutos: d.duracion,
+    });
+    if (choques.length > 0) {
+      return { error: "Hay un choque de horario.", conflictos: choques.map((c) => describirConflicto(c, horaCivil)) };
+    }
+  }
+
+  const claseId = registrarReposicion({
+    inscripcionId: d.inscripcionId, cicloId: ciclo.id, docenteId: insc.docenteId,
+    aulaId, iniciaEn, minutos: d.duracion, modalidad: d.modalidad,
+  }, d.estado, d.observaciones, sesion.usuarioId);
+
+  if (!yaPaso) {
+    syncronizarGoogleCalendarEnBackground(claseId).catch((e) => {
+      console.error("Error sincronizando con Google Calendar:", e);
+    });
+  }
+
+  registrar({
+    usuarioId: sesion.usuarioId,
+    accion: "clase.reposicion",
+    entidad: "clases",
+    entidadId: claseId,
+    cambios: { inscripcionId: d.inscripcionId, cicloId: ciclo.id, iniciaEn: iniciaEn.toISOString(), estado: d.estado },
+  });
+
+  revalidatePath(`/inscripciones/${d.inscripcionId}`);
+  revalidatePath("/agenda");
+  return { ok: "Reposición agregada al período." };
 }
 
 // ------------------------------------------------------------- asistencia ---

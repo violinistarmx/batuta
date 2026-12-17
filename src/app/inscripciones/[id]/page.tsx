@@ -19,6 +19,7 @@ import { BotonRenovar } from "./renovar";
 import { CambiarPlan } from "./cambiar-plan";
 import { MoverAPlan } from "./mover-a-plan";
 import { AsignarResponsable } from "./responsable";
+import { AgregarReposicion } from "./reposicion";
 
 export const dynamic = "force-dynamic";
 
@@ -328,8 +329,10 @@ export default async function Inscripcion({ params }: { params: Promise<{ id: st
             <div className="mt-3 flex flex-col gap-5">
               {periodos.map((p) => {
                 const deP = clases.filter((c) => c.cicloId === p.id);
-                if (deP.length === 0 && p.estado !== "abierto") return null;
-                const cuenta = (e: string) => deP.filter((c) => c.estado === e).length;
+                if (deP.length === 0 && p.estado !== "abierto" && !puedeAgendar) return null;
+                const regulares = deP.filter((c) => c.origen !== "extra");
+                const reposiciones = deP.length - regulares.length;
+                const cuenta = (e: string) => regulares.filter((c) => c.estado === e).length;
                 const asistio = cuenta("asistio");
                 const faltas = cuenta("falta") + cuenta("falta_justificada");
                 const canceladas = cuenta("cancelada") + cuenta("reprogramada");
@@ -379,6 +382,7 @@ export default async function Inscripcion({ params }: { params: Promise<{ id: st
                       {faltas > 0 && ` · ${faltas} ${faltas === 1 ? "falta" : "faltas"}`}
                       {canceladas > 0 && ` · ${canceladas} ${canceladas === 1 ? "cancelada" : "canceladas"}`}
                       {pendientes > 0 && ` · ${pendientes} por impartir`}
+                      {reposiciones > 0 && ` · ${reposiciones} de reposición`}
                     </p>
                     {deP.length > 0 && (
                       <a href={`/inscripciones/${insc.id}/asistencias/${p.id}`} target="_blank" rel="noreferrer"
@@ -393,7 +397,8 @@ export default async function Inscripcion({ params }: { params: Promise<{ id: st
                     ) : (
                       <ul className="flex flex-col divide-y divide-vs-linea">
                         {deP.map((c) => {
-                          const cuenta = c.estado !== "cancelada" && c.estado !== "reprogramada";
+                          const repo = c.origen === "extra";
+                          const cuenta = !repo && c.estado !== "cancelada" && c.estado !== "reprogramada";
                           if (cuenta) n += 1;
                           return (
                             <li key={c.id}>
@@ -402,7 +407,11 @@ export default async function Inscripcion({ params }: { params: Promise<{ id: st
                                 className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 no-underline transition hover:bg-vs-crema/60"
                               >
                                 <span className="w-14 text-xs text-vs-tinta-3">
-                                  {cuenta ? `${n} de ${p.contratadas}` : "—"}
+                                  {repo ? (
+                                    <span className="rounded bg-vs-amarillo-suave px-1.5 py-0.5 text-[10px] font-semibold text-vs-tinta">
+                                      reposición
+                                    </span>
+                                  ) : cuenta ? `${n} de ${p.contratadas}` : "—"}
                                 </span>
                                 <span className="text-sm">{fechaLarga(c.iniciaEn)}</span>
                                 <span className="font-mono text-sm tabular-nums text-vs-tinta-2">
@@ -427,6 +436,10 @@ export default async function Inscripcion({ params }: { params: Promise<{ id: st
                           );
                         })}
                       </ul>
+                    )}
+                    {puedeAgendar && (
+                      <AgregarReposicion inscripcionId={insc.id} cicloId={p.id} numero={p.numero}
+                        aulas={aulas} hoy={hoy} minutos={p.minutos} />
                     )}
                   </article>
                 );

@@ -1247,3 +1247,13 @@ mensualidad con su folio de recibo). Ruta `/inscripciones/[id]/asistencias/[cicl
 `inscripciones.leer`, respeta el alcance: fuera de alcance responde 404; cada descarga queda en
 bitácora). Código: `src/lib/datos/comprobante-asistencias.ts` y
 `src/lib/comprobante/documento-asistencias.tsx`. No hay enlace público: se descarga y se envía.
+
+### Clases de reposición
+
+Cada período tiene **+ Agregar clase de reposición**: anota una sesión que se le debía al alumno
+(porque se fue reprogramando) y que ya estaba pagada. Se guarda como clase de origen `extra` con su
+fecha, horario, cubículo, asistencia y motivo. **No consume créditos** del período (también al
+corregir su asistencia después), no entra en la numeración «n de M» y se cuenta aparte
+(«· 2 de reposición»). Aparece en la lista del período y en su comprobante de asistencias. Si la
+fecha ya pasó se anota sin revisar choques (ya ocurrió); si es futura, queda «por impartir» y se
+valida el horario como al agendar. Permiso `clases.crear`; bitácora `clase.reposicion`.

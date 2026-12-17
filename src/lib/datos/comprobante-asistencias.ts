@@ -17,6 +17,9 @@ export type ClaseDelComprobante = {
   horario: string;
   estado: string;
   retardoMinutos: number;
+  /** Sesión adeudada que se repuso en este período: no consume clases del período. */
+  reposicion: boolean;
+  observaciones: string | null;
 };
 
 /**
@@ -40,7 +43,8 @@ export function armarComprobanteAsistencias(
   const deP = clasesDeInscripcion(insc.id).filter((c) => c.cicloId === periodo.id);
   let n = 0;
   const clases: ClaseDelComprobante[] = deP.map((c) => {
-    const cuenta = c.estado !== "cancelada" && c.estado !== "reprogramada";
+    const reposicion = c.origen === "extra";
+    const cuenta = !reposicion && c.estado !== "cancelada" && c.estado !== "reprogramada";
     if (cuenta) n += 1;
     return {
       numero: cuenta ? `${n} de ${periodo.contratadas}` : null,
@@ -48,9 +52,12 @@ export function armarComprobanteAsistencias(
       horario: `${horaCivil(c.iniciaEn)}–${horaCivil(c.terminaEn)}`,
       estado: c.estado,
       retardoMinutos: c.retardoMinutos,
+      reposicion,
+      observaciones: c.observaciones,
     };
   });
-  const cuenta = (...e: string[]) => deP.filter((c) => e.includes(c.estado)).length;
+  const regulares = deP.filter((c) => c.origen !== "extra");
+  const cuenta = (...e: string[]) => regulares.filter((c) => e.includes(c.estado)).length;
 
   const cfg = Object.fromEntries(db.select().from(configuracion).all().map((c) => [c.clave, c.valor]));
   const cobro = conPagos ? cobroDelPeriodo(periodo.id, insc.id) : null;
@@ -65,6 +72,8 @@ export function armarComprobanteAsistencias(
       faltas: cuenta("falta", "falta_justificada"),
       canceladas: cuenta("cancelada", "reprogramada"),
       porImpartir: cuenta("programada"),
+      reposiciones: deP.length - regulares.length,
+      reposicionesAsistidas: deP.filter((c) => c.origen === "extra" && c.estado === "asistio").length,
     },
     cobro,
     emisionIso: fechaCivil(new Date()),

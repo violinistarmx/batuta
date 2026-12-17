@@ -135,7 +135,7 @@ export function ComprobanteAsistenciasPdf({ c }: { c: ComprobanteAsistencias }) 
           )}
           {clases.map((x, i) => (
             <View key={i} style={s.tr} wrap={false}>
-              <Text style={[s.cNum, { fontWeight: 700, fontSize: p(12) }]}>{x.numero ?? "—"}</Text>
+              <Text style={[s.cNum, { fontWeight: 700, fontSize: p(12) }]}>{x.reposicion ? "Repos." : (x.numero ?? "—")}</Text>
               <Text style={[s.cFecha, { fontSize: p(12.5) }]}>{x.fecha}</Text>
               <Text style={[s.cHora, { fontSize: p(12.5) }]}>{x.horario}</Text>
               <Text style={[s.cEstado, { fontWeight: 700, fontSize: p(12) }]}>
