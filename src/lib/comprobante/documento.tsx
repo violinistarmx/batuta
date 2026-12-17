@@ -34,12 +34,12 @@ Font.register({
 // Sin guiones automáticos: partirían los nombres y los folios.
 Font.registerHyphenationCallback((palabra) => [palabra]);
 
-const K = { naranja: "#F28C0F", amarillo: "#FFC629", carbon: "#1A1A1A", blanco: "#FFFFFF", gris: "#F5F5F5", cafe: "#8A4B00", linea: "#E3E3E3" };
+export const K = { naranja: "#F28C0F", amarillo: "#FFC629", carbon: "#1A1A1A", blanco: "#FFFFFF", gris: "#F5F5F5", cafe: "#8A4B00", linea: "#E3E3E3" };
 /** Píxeles de la plantilla → puntos del PDF. */
-const p = (px: number) => px * 0.75;
+export const p = (px: number) => px * 0.75;
 
 /** Los vértices de un rectángulo de la plantilla girado `grados` (como CSS rotate: horario). */
-function rectanguloGirado(cx: number, cy: number, ancho: number, alto: number, grados: number): string {
+export function rectanguloGirado(cx: number, cy: number, ancho: number, alto: number, grados: number): string {
   const a = (grados * Math.PI) / 180;
   const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) => {
     const x = (sx! * ancho) / 2;

@@ -1236,3 +1236,14 @@ una mensualidad del programa (un `ciclo`) con sus fechas, y adentro van sus clas
   muestran son los del titular, del período que coincide en fechas («plan del titular»).
 - Código: `src/lib/datos/periodos.ts` (`cobroDelPeriodo`) y `clasesDeInscripcion` (ahora con
   `cicloId`, `llegadaEn`, `retardoMinutos`). Base para el futuro **comprobante de asistencias** por mes.
+
+### Comprobante de asistencias por período
+
+Cada bloque de «Clases por período» tiene el botón **Comprobante de asistencias (PDF)**: abre un PDF
+carta con la identidad del comprobante de pago (alumno, tutor si es menor, programa, docente, fechas
+del período, resumen de contratadas/asistió/faltas/canceladas/por impartir, la lista de clases
+«n de M» con su asistencia y retardo, y —solo para quien puede ver cobros— el estado de la
+mensualidad con su folio de recibo). Ruta `/inscripciones/[id]/asistencias/[cicloId]` (sesión +
+`inscripciones.leer`, respeta el alcance: fuera de alcance responde 404; cada descarga queda en
+bitácora). Código: `src/lib/datos/comprobante-asistencias.ts` y
+`src/lib/comprobante/documento-asistencias.tsx`. No hay enlace público: se descarga y se envía.

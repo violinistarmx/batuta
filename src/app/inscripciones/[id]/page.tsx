@@ -373,12 +373,21 @@ export default async function Inscripcion({ params }: { params: Promise<{ id: st
                         </span>
                       )}
                     </header>
-                    <p className="border-b border-vs-linea px-4 py-2 text-xs text-vs-tinta-3">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-vs-linea px-4 py-2">
+                    <p className="text-xs text-vs-tinta-3">
                       {p.contratadas} clases contratadas · {asistio} asistió
                       {faltas > 0 && ` · ${faltas} ${faltas === 1 ? "falta" : "faltas"}`}
                       {canceladas > 0 && ` · ${canceladas} ${canceladas === 1 ? "cancelada" : "canceladas"}`}
                       {pendientes > 0 && ` · ${pendientes} por impartir`}
                     </p>
+                    {deP.length > 0 && (
+                      <a href={`/inscripciones/${insc.id}/asistencias/${p.id}`} target="_blank" rel="noreferrer"
+                        data-testid={`comprobante-asistencias-${p.numero}`}
+                        className="ml-auto rounded-lg border border-vs-linea px-2.5 py-1 text-xs font-semibold no-underline hover:border-vs-naranja-700">
+                        Comprobante de asistencias (PDF)
+                      </a>
+                    )}
+                    </div>
                     {deP.length === 0 ? (
                       <p className="px-4 py-3 text-sm text-vs-tinta-3">Sin clases agendadas en este período.</p>
                     ) : (
