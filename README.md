@@ -1221,3 +1221,18 @@ almacen/         documentos del expediente (nunca se versiona)
 
 `lib/dominio/` no importa nada de `db/` a propósito: las reglas críticas —qué consume un
 crédito, qué genera pago docente— se prueban sin levantar nada.
+
+## Clases y asistencias por período (mensualidad)
+
+En la ficha de la inscripción, **«Clases por período»** reemplaza la lista corrida: cada bloque es
+una mensualidad del programa (un `ciclo`) con sus fechas, y adentro van sus clases.
+
+- **Encabezado del período:** fechas, **mensualidad** y estado de pago (**Pagada**, **Abono $X** o
+  **Sin pago**) con el **folio del recibo** (enlace al comprobante) de cada pago aplicado. El pago se
+  ve con el permiso `pagos.registrar` o `recibos.emitir`; el enlace al recibo, con `recibos.emitir`.
+- **Resumen de asistencia:** contratadas, asistió, faltas, canceladas y por impartir.
+- **Numeración «n de M»:** cuenta las clases del período (las canceladas y reprogramadas no cuentan).
+- **Alumno cubierto por plan familiar:** su período abre en $0; la mensualidad y los recibos que se
+  muestran son los del titular, del período que coincide en fechas («plan del titular»).
+- Código: `src/lib/datos/periodos.ts` (`cobroDelPeriodo`) y `clasesDeInscripcion` (ahora con
+  `cicloId`, `llegadaEn`, `retardoMinutos`). Base para el futuro **comprobante de asistencias** por mes.

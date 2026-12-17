@@ -8,7 +8,9 @@ import { aulasActivas, clasesDeInscripcion } from "@/lib/datos/clases";
 import {
   ciclosDe, familiaDe, inscripcionPorId, movimientosDe, opcionesParaCambiarPlan, planesParaMoverse,
 } from "@/lib/datos/inscripciones";
+import { cobroDelPeriodo } from "@/lib/datos/periodos";
 import { progresoDeInscripcion, tareasDeInscripcion } from "@/lib/datos/expediente";
+import { fechaCorta } from "@/lib/dominio/comprobante";
 import { diasRestantes } from "@/lib/dominio/ciclos";
 import { ZONA, esMenorDeEdad, fechaLarga, pesos } from "@/lib/formato";
 import { horaCivil } from "@/lib/zona";
@@ -57,6 +59,8 @@ export default async function Inscripcion({ params }: { params: Promise<{ id: st
   const puedeAgendar = tienePermiso(sesion, "clases.crear");
   const puedeDarDeBaja = tienePermiso(sesion, "inscripciones.baja");
   const clases = clasesDeInscripcion(insc.id);
+  const puedeVerRecibos = tienePermiso(sesion, "recibos.emitir");
+  const verPagos = puedeVerRecibos || tienePermiso(sesion, "pagos.registrar");
   const aulas = aulasActivas();
   const tareas = tareasDeInscripcion(insc.id);
   const avances = progresoDeInscripcion(insc.id);
@@ -310,41 +314,115 @@ export default async function Inscripcion({ params }: { params: Promise<{ id: st
 
         <section className="mt-7">
           <h2 className="font-display text-xl font-semibold">
-            Clases <span className="text-vs-tinta-3">({clases.length})</span>
+            Clases por período <span className="text-vs-tinta-3">({clases.length})</span>
           </h2>
+          <p className="mt-1 text-sm text-vs-tinta-3">
+            Cada bloque es una mensualidad del programa: ahí ves qué clases le corresponden, su
+            asistencia y el pago con su recibo.
+          </p>
           {clases.length === 0 ? (
             <p className="mt-3 rounded-xl border border-dashed border-vs-linea bg-white p-6 text-center text-sm text-vs-tinta-3">
               Todavía no hay clases agendadas en esta inscripción.
             </p>
           ) : (
-            <ul className="mt-3 flex flex-col gap-2">
-              {clases.map((c) => (
-                <li key={c.id}>
-                  <Link
-                    href={`/clases/${c.id}`}
-                    className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border
-                               border-vs-linea bg-white px-4 py-2.5 no-underline transition
-                               hover:border-vs-naranja-700"
-                  >
-                    <span className="text-sm">{fechaLarga(c.iniciaEn)}</span>
-                    <span className="font-mono text-sm tabular-nums text-vs-tinta-2">
-                      {horaCivil(c.iniciaEn)}–{horaCivil(c.terminaEn)}
-                    </span>
-                    <span className="text-xs text-vs-tinta-3">
-                      {c.modalidad === "en_linea" ? "En línea" : (c.aula ?? "Sin cubículo")}
-                    </span>
-                    {c.origen === "recuperacion" && (
-                      <span className="rounded bg-vs-amarillo-suave px-1.5 py-0.5 text-[10px] font-semibold">
-                        recuperación
+            <div className="mt-3 flex flex-col gap-5">
+              {periodos.map((p) => {
+                const deP = clases.filter((c) => c.cicloId === p.id);
+                if (deP.length === 0 && p.estado !== "abierto") return null;
+                const cuenta = (e: string) => deP.filter((c) => c.estado === e).length;
+                const asistio = cuenta("asistio");
+                const faltas = cuenta("falta") + cuenta("falta_justificada");
+                const canceladas = cuenta("cancelada") + cuenta("reprogramada");
+                const pendientes = cuenta("programada");
+                const cobro = verPagos ? cobroDelPeriodo(p.id, insc.id) : null;
+                let n = 0;
+                return (
+                  <article key={p.id} data-testid={`periodo-${p.numero}`}
+                    className="overflow-hidden rounded-xl border border-vs-linea bg-white">
+                    <header className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-vs-linea bg-vs-crema/60 px-4 py-3">
+                      <h3 className="font-display text-base font-semibold">
+                        Período {p.numero}
+                        {p.estado === "abierto" && (
+                          <span className="ml-2 rounded bg-vs-naranja-700 px-1.5 py-0.5 align-middle text-[10px] font-semibold uppercase tracking-wider text-white">
+                            vigente
+                          </span>
+                        )}
+                      </h3>
+                      <span className="text-sm text-vs-tinta-2">
+                        {fechaCorta(p.iniciaEl)} al {fechaCorta(p.terminaEl)}
                       </span>
+                      {cobro && (
+                        <span className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                          <span>
+                            Mensualidad <strong className="tabular-nums">{pesos(cobro.montoCentavos)}</strong>
+                            {cobro.delTitular && <span className="text-xs text-vs-tinta-3"> (plan del titular)</span>}
+                          </span>
+                          <span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${
+                            cobro.estado === "pagada" ? "bg-green-100 text-green-800"
+                              : cobro.estado === "abono" ? "bg-vs-amarillo-suave"
+                              : "bg-red-100 text-red-800"}`}>
+                            {cobro.estado === "pagada" ? "Pagada"
+                              : cobro.estado === "abono" ? `Abono ${pesos(cobro.aplicadoCentavos)}` : "Sin pago"}
+                          </span>
+                          {puedeVerRecibos && cobro.recibos.map((r) => (
+                            <Link key={r.id} href={`/recibos/${r.id}`}
+                              className="font-mono text-xs no-underline hover:underline">
+                              {r.folio}
+                            </Link>
+                          ))}
+                        </span>
+                      )}
+                    </header>
+                    <p className="border-b border-vs-linea px-4 py-2 text-xs text-vs-tinta-3">
+                      {p.contratadas} clases contratadas · {asistio} asistió
+                      {faltas > 0 && ` · ${faltas} ${faltas === 1 ? "falta" : "faltas"}`}
+                      {canceladas > 0 && ` · ${canceladas} ${canceladas === 1 ? "cancelada" : "canceladas"}`}
+                      {pendientes > 0 && ` · ${pendientes} por impartir`}
+                    </p>
+                    {deP.length === 0 ? (
+                      <p className="px-4 py-3 text-sm text-vs-tinta-3">Sin clases agendadas en este período.</p>
+                    ) : (
+                      <ul className="flex flex-col divide-y divide-vs-linea">
+                        {deP.map((c) => {
+                          const cuenta = c.estado !== "cancelada" && c.estado !== "reprogramada";
+                          if (cuenta) n += 1;
+                          return (
+                            <li key={c.id}>
+                              <Link
+                                href={`/clases/${c.id}`}
+                                className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 no-underline transition hover:bg-vs-crema/60"
+                              >
+                                <span className="w-14 text-xs text-vs-tinta-3">
+                                  {cuenta ? `${n} de ${p.contratadas}` : "—"}
+                                </span>
+                                <span className="text-sm">{fechaLarga(c.iniciaEn)}</span>
+                                <span className="font-mono text-sm tabular-nums text-vs-tinta-2">
+                                  {horaCivil(c.iniciaEn)}–{horaCivil(c.terminaEn)}
+                                </span>
+                                <span className="text-xs text-vs-tinta-3">
+                                  {c.modalidad === "en_linea" ? "En línea" : (c.aula ?? "Sin cubículo")}
+                                </span>
+                                {c.origen === "recuperacion" && (
+                                  <span className="rounded bg-vs-amarillo-suave px-1.5 py-0.5 text-[10px] font-semibold">
+                                    recuperación
+                                  </span>
+                                )}
+                                {c.retardoMinutos > 0 && (
+                                  <span className="text-[11px] text-vs-tinta-3">retardo {c.retardoMinutos} min</span>
+                                )}
+                                <span className="ml-auto text-xs font-semibold">
+                                  {ESTADO_TEXTO[c.estado] ?? c.estado}
+                                </span>
+                              </Link>
+                            </li>
+                          );
+                        })}
+                      </ul>
                     )}
-                    <span className="ml-auto text-xs font-semibold">
-                      {ESTADO_TEXTO[c.estado] ?? c.estado}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+                  </article>
+                );
+              })}
+            </div>
           )}
         </section>
 

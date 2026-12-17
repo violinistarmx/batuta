@@ -330,6 +330,9 @@ export function clasesDeInscripcion(inscripcionId: number) {
       aula: aulas.nombre,
       observaciones: clases.observaciones,
       cicloNumero: ciclos.numero,
+      cicloId: clases.cicloId,
+      llegadaEn: clases.llegadaEn,
+      retardoMinutos: clases.retardoMinutos,
     })
     .from(clases)
     .innerJoin(ciclos, eq(ciclos.id, clases.cicloId))
