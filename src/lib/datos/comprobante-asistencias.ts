@@ -20,7 +20,27 @@ export type ClaseDelComprobante = {
   /** Sesión adeudada que se repuso en este período: no consume clases del período. */
   reposicion: boolean;
   observaciones: string | null;
+  /** «Clase 3» o «Reposición». Una reprogramada lleva el número que toma la clase que la repone. */
+  etiqueta: string;
+  /** «24 oct» (para la tarjeta de la imagen). */
+  fechaBreve: string;
 };
+
+/**
+ * A quién se le manda el comprobante: el tutor responsable de pago si el alumno es menor (sin
+ * fecha de nacimiento se trata como menor); si es adulto, el propio alumno.
+ */
+export function destinatarioDeAsistencias(alumnoId: number, alcance: Alcance) {
+  const alumno = alumnoPorId(alumnoId, alcance);
+  const esAdulto = !!alumno?.fechaNacimiento && !esMenorDeEdad(alumno.fechaNacimiento);
+  const tutores = esAdulto ? [] : tutoresDe(alumnoId);
+  const tutor = tutores.find((t) => t.esResponsablePago) ?? tutores[0] ?? null;
+  return {
+    tutor: tutor?.nombre ?? null,
+    nombre: tutor?.nombre ?? alumno?.nombre ?? null,
+    telefono: tutor?.whatsapp ?? tutor?.telefono ?? alumno?.telefono ?? null,
+  };
+}
 
 /**
  * Todo lo que lleva el comprobante de asistencias de un período (una mensualidad del programa):
@@ -35,10 +55,7 @@ export function armarComprobanteAsistencias(
   const periodo = ciclosDe(insc.id).find((c) => c.id === cicloId);
   if (!periodo) return null;
 
-  const alumno = alumnoPorId(insc.alumnoId, alcance);
-  const esAdulto = !!alumno?.fechaNacimiento && !esMenorDeEdad(alumno.fechaNacimiento);
-  const tutor = esAdulto ? null : (tutoresDe(insc.alumnoId).find((t) => t.esResponsablePago)
-    ?? tutoresDe(insc.alumnoId)[0] ?? null);
+  const dest = destinatarioDeAsistencias(insc.alumnoId, alcance);
 
   const deP = clasesDeInscripcion(insc.id).filter((c) => c.cicloId === periodo.id);
   let n = 0;
@@ -54,6 +71,8 @@ export function armarComprobanteAsistencias(
       retardoMinutos: c.retardoMinutos,
       reposicion,
       observaciones: c.observaciones,
+      etiqueta: reposicion ? "Reposición" : `Clase ${cuenta ? n : n + 1}`,
+      fechaBreve: fechaBreve(fechaCivil(c.iniciaEn)),
     };
   });
   const regulares = deP.filter((c) => c.origen !== "extra");
@@ -65,20 +84,32 @@ export function armarComprobanteAsistencias(
   return {
     insc, periodo, clases, cfg,
     alumnoNombre: insc.alumno,
-    tutor: tutor?.nombre ?? null,
+    tutor: dest.tutor,
+    telefono: dest.telefono,
     resumen: {
       contratadas: periodo.contratadas,
       asistio: cuenta("asistio"),
       faltas: cuenta("falta", "falta_justificada"),
-      canceladas: cuenta("cancelada", "reprogramada"),
+      canceladas: cuenta("cancelada"),
       porImpartir: cuenta("programada"),
+      reprogramadas: cuenta("reprogramada"),
       reposiciones: deP.length - regulares.length,
       reposicionesAsistidas: deP.filter((c) => c.origen === "extra" && c.estado === "asistio").length,
     },
     cobro,
     emisionIso: fechaCivil(new Date()),
+    fechaBreveInicio: fechaBreve(periodo.iniciaEl),
+    fechaBreveFin: `${fechaBreve(periodo.terminaEl)} ${periodo.terminaEl.slice(0, 4)}`,
     instagram: cfg.academia_instagram ? `@${cfg.academia_instagram.replace(/^@/, "")}` : "",
   };
+}
+
+const MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+
+/** «2026-10-24» → «24 oct». */
+export function fechaBreve(iso: string): string {
+  const [, m = 1, d = 1] = iso.split("-").map(Number);
+  return `${d} ${MESES_CORTOS[m - 1]}`;
 }
 
 export type ComprobanteAsistencias = NonNullable<ReturnType<typeof armarComprobanteAsistencias>>;

@@ -20,6 +20,10 @@ import { CambiarPlan } from "./cambiar-plan";
 import { MoverAPlan } from "./mover-a-plan";
 import { AsignarResponsable } from "./responsable";
 import { AgregarReposicion } from "./reposicion";
+import { EnviarAsistencias } from "./enviar-asistencias";
+import { destinatarioDeAsistencias, fechaBreve } from "@/lib/datos/comprobante-asistencias";
+import { mensajeAsistencias } from "@/lib/dominio/mensajes-asistencias";
+import { enlaceWhatsApp, numeroWhatsApp } from "@/lib/dominio/recordatorios";
 
 export const dynamic = "force-dynamic";
 
@@ -63,6 +67,9 @@ export default async function Inscripcion({ params }: { params: Promise<{ id: st
   const puedeVerRecibos = tienePermiso(sesion, "recibos.emitir");
   const verPagos = puedeVerRecibos || tienePermiso(sesion, "pagos.registrar");
   const aulas = aulasActivas();
+  // A quién se le manda el comprobante de asistencias por WhatsApp (tutor si es menor).
+  const destinoAsistencias = destinatarioDeAsistencias(insc.alumnoId, alcanceDe(sesion));
+  const numeroDestino = numeroWhatsApp(destinoAsistencias.telefono);
   const tareas = tareasDeInscripcion(insc.id);
   const avances = progresoDeInscripcion(insc.id);
   const familia = familiaDe(insc.id);
@@ -335,7 +342,8 @@ export default async function Inscripcion({ params }: { params: Promise<{ id: st
                 const cuenta = (e: string) => regulares.filter((c) => c.estado === e).length;
                 const asistio = cuenta("asistio");
                 const faltas = cuenta("falta") + cuenta("falta_justificada");
-                const canceladas = cuenta("cancelada") + cuenta("reprogramada");
+                const canceladas = cuenta("cancelada");
+                const reprogramadas = cuenta("reprogramada");
                 const pendientes = cuenta("programada");
                 const cobro = verPagos ? cobroDelPeriodo(p.id, insc.id) : null;
                 let n = 0;
@@ -381,16 +389,37 @@ export default async function Inscripcion({ params }: { params: Promise<{ id: st
                       {p.contratadas} clases contratadas · {asistio} asistió
                       {faltas > 0 && ` · ${faltas} ${faltas === 1 ? "falta" : "faltas"}`}
                       {canceladas > 0 && ` · ${canceladas} ${canceladas === 1 ? "cancelada" : "canceladas"}`}
+                      {reprogramadas > 0 && ` · ${reprogramadas} ${reprogramadas === 1 ? "reprogramada" : "reprogramadas"}`}
                       {pendientes > 0 && ` · ${pendientes} por impartir`}
                       {reposiciones > 0 && ` · ${reposiciones} de reposición`}
                     </p>
-                    {deP.length > 0 && (
-                      <a href={`/inscripciones/${insc.id}/asistencias/${p.id}`} target="_blank" rel="noreferrer"
-                        data-testid={`comprobante-asistencias-${p.numero}`}
-                        className="ml-auto rounded-lg border border-vs-linea px-2.5 py-1 text-xs font-semibold no-underline hover:border-vs-naranja-700">
-                        Comprobante de asistencias (PDF)
-                      </a>
-                    )}
+                    {deP.length > 0 && (() => {
+                      const mensaje = mensajeAsistencias({
+                        destinatario: destinoAsistencias.nombre, alumno: insc.alumno, periodo: p.numero,
+                        fechas: `${fechaBreve(p.iniciaEl)} – ${fechaBreve(p.terminaEl)} ${p.terminaEl.slice(0, 4)}`,
+                        delPeriodo: asistio,
+                        reposiciones: deP.filter((c) => c.origen === "extra" && c.estado === "asistio").length,
+                        reprogramadas: cuenta("reprogramada"),
+                      });
+                      const base = `/inscripciones/${insc.id}/asistencias/${p.id}`;
+                      return (
+                        <span className="ml-auto flex flex-wrap items-center gap-2">
+                          <a href={`${base}?formato=png`} target="_blank" rel="noreferrer"
+                            data-testid={`imagen-asistencias-${p.numero}`}
+                            className="rounded-lg border border-vs-linea px-2.5 py-1 text-xs font-semibold no-underline hover:border-vs-naranja-700">
+                            Ver imagen
+                          </a>
+                          <a href={base} target="_blank" rel="noreferrer"
+                            data-testid={`comprobante-asistencias-${p.numero}`}
+                            className="rounded-lg border border-vs-linea px-2.5 py-1 text-xs font-semibold no-underline hover:border-vs-naranja-700">
+                            PDF
+                          </a>
+                          <EnviarAsistencias urlImagen={`${base}?formato=png`} numero={p.numero}
+                            nombreArchivo={`Asistencias-${insc.alumnoCodigo}-P${p.numero}.png`} mensaje={mensaje}
+                            enlaceChat={numeroDestino ? enlaceWhatsApp(numeroDestino, mensaje) : null} />
+                        </span>
+                      );
+                    })()}
                     </div>
                     {deP.length === 0 ? (
                       <p className="px-4 py-3 text-sm text-vs-tinta-3">Sin clases agendadas en este período.</p>

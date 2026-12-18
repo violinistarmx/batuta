@@ -1237,16 +1237,26 @@ una mensualidad del programa (un `ciclo`) con sus fechas, y adentro van sus clas
 - Código: `src/lib/datos/periodos.ts` (`cobroDelPeriodo`) y `clasesDeInscripcion` (ahora con
   `cicloId`, `llegadaEn`, `retardoMinutos`). Base para el futuro **comprobante de asistencias** por mes.
 
-### Comprobante de asistencias por período
+### Comprobante de asistencias por período (imagen, PDF y WhatsApp)
 
-Cada bloque de «Clases por período» tiene el botón **Comprobante de asistencias (PDF)**: abre un PDF
-carta con la identidad del comprobante de pago (alumno, tutor si es menor, programa, docente, fechas
-del período, resumen de contratadas/asistió/faltas/canceladas/por impartir, la lista de clases
-«n de M» con su asistencia y retardo, y —solo para quien puede ver cobros— el estado de la
-mensualidad con su folio de recibo). Ruta `/inscripciones/[id]/asistencias/[cicloId]` (sesión +
-`inscripciones.leer`, respeta el alcance: fuera de alcance responde 404; cada descarga queda en
-bitácora). Código: `src/lib/datos/comprobante-asistencias.ts` y
-`src/lib/comprobante/documento-asistencias.tsx`. No hay enlace público: se descarga y se envía.
+Cada bloque de «Clases por período» tiene **Ver imagen**, **PDF** y **Enviar por WhatsApp**. El
+diseño es la tarjeta aprobada por dirección (identidad de la hoja de datos bancarios: marco amarillo,
+cabecera naranja con franja negra y estrella, Poppins): fechas del período, alumno, total de clases
+tomadas (del período + reposiciones), reprogramadas, faltas, programa y —solo para quien puede ver
+cobros— el estado de la mensualidad con su folio. Una tarjeta por clase: «Clase n» con ✓ Asistió,
+**Reposición** en amarillo, y la **clase reprogramada** punteada con la fecha tachada (lleva el
+número que toma la clase que la repone). Cuadrada hasta 9 clases; con más, crece hacia abajo.
+
+- **Imagen:** PNG de 1080 px generado en el servidor con `ImageResponse` de `next/og` (Satori:
+  solo flexbox; íconos en SVG; Poppins OFL embebida en woff en `fuentes-poppins.ts`).
+- **PDF:** la misma imagen en una hoja de su tamaño, para que PDF y WhatsApp sean idénticos.
+- **WhatsApp:** en el celular abre «Compartir» con el PNG adjunto (se elige WhatsApp y la familia
+  ve la imagen en el chat, sin descargar nada) y el mensaje escrito. En la computadora descarga
+  la imagen y abre el chat del tutor (o del alumno si es adulto) con el mensaje para adjuntarla.
+  Textos: `src/lib/dominio/mensajes-asistencias.ts`.
+- Ruta `/inscripciones/[id]/asistencias/[cicloId]` (PDF; `?formato=png` para la imagen): sesión +
+  `inscripciones.leer`, respeta el alcance (fuera de alcance, 404) y cada descarga queda en
+  bitácora. No hay enlace público.
 
 ### Clases de reposición
 
