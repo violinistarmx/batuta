@@ -3,6 +3,7 @@ import "server-only";
 import { and, desc, eq, gt, isNotNull, isNull, sql } from "drizzle-orm";
 
 import { db } from "@/db";
+import { recalcularPeriodosDeInscripcion } from "@/lib/datos/fechas-periodo";
 import {
   cargos, ciclos, clases, creditosClase, inscripciones, prestamos,
 } from "@/db/schema/index";
@@ -149,6 +150,8 @@ export function darDeBaja(
       eq(clases.estado, "programada"),
       gt(clases.iniciaEn, corte),
     )).run().changes;
+
+    if (canceladas > 0) recalcularPeriodosDeInscripcion(inscripcionId, tx);
 
     if (ajuste) {
       tx.update(cargos).set({

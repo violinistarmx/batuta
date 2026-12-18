@@ -8,6 +8,7 @@ import {
   instrumentos, posposiciones, programas,
 } from "@/db/schema/index";
 import { movimientoPorCambio } from "@/lib/dominio/asistencia";
+import { recalcularFechasDelPeriodo } from "@/lib/datos/fechas-periodo";
 import { lineaDeClase } from "@/lib/dominio/comprobante";
 import { buscarConflictos, type ClaseAgendada, type Conflicto } from "@/lib/dominio/conflictos";
 import { evaluarPosposicion, horasDeAnticipacion, type EstadoClase } from "@/lib/dominio/creditos";
@@ -90,6 +91,8 @@ export function crearClase(d: DatosClase, tx?: Tx): number {
   }).returning({ id: clases.id }).get();
 
   if (!fila) throw new Error("No se pudo crear la clase.");
+  // Las fechas del período siguen a sus clases (primera a última, con recuperaciones).
+  recalcularFechasDelPeriodo(d.cicloId, tx);
   return fila.id;
 }
 
@@ -153,6 +156,8 @@ export function registrarAsistencia(
       }).run();
     }
 
+    // Cancelar o «descancelar» una clase puede mover la primera o la última fecha del período.
+    recalcularFechasDelPeriodo(clase.cicloId, tx);
     return { anterior, movimiento: mov?.delta ?? 0 };
   });
 }
@@ -231,14 +236,9 @@ export function posponerClase(
       return { ok: false as const, razon: veredicto.razon, requiereAutorizacion: true };
     }
 
-    // Cláusula 4ª: la recuperación va dentro del mismo período.
-    const fechaNueva = nuevaFecha.toISOString().slice(0, 10);
-    if (fechaNueva > ciclo.terminaEl) {
-      return {
-        ok: false as const,
-        razon: `La recuperación debe quedar dentro del período, que cierra el ${ciclo.terminaEl}.`,
-      };
-    }
+    // La recuperación se queda en el mismo período aunque caiga después de su fecha estimada de
+    // cierre: las fechas del período siguen a sus clases (fechasRealesDelPeriodo), así que el
+    // período se alarga hasta la recuperación y el comprobante lo refleja.
 
     tx.update(clases).set({
       estado: "reprogramada",
@@ -431,7 +431,7 @@ export type CorreccionClase = {
  */
 export function corregirClase(claseId: number, d: CorreccionClase): void {
   const actual = db
-    .select({ id: clases.id })
+    .select({ id: clases.id, cicloId: clases.cicloId })
     .from(clases)
     .where(eq(clases.id, claseId))
     .get();
@@ -448,6 +448,8 @@ export function corregirClase(claseId: number, d: CorreccionClase): void {
     })
     .where(eq(clases.id, claseId))
     .run();
+  // Cambiar el día de una clase puede mover las fechas del período.
+  recalcularFechasDelPeriodo(actual.cicloId);
 }
 
 /**

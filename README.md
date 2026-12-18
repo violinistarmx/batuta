@@ -1267,3 +1267,26 @@ corregir su asistencia después), no entra en la numeración «n de M» y se cue
 («· 2 de reposición»). Aparece en la lista del período y en su comprobante de asistencias. Si la
 fecha ya pasó se anota sin revisar choques (ya ocurrió); si es futura, queda «por impartir» y se
 valida el horario como al agendar. Permiso `clases.crear`; bitácora `clase.reposicion`.
+
+## Fechas reales de los períodos
+
+Las fechas de un período (`ciclos.inicia_el` / `termina_el`) ya no son el calendario fijo de un
+mes: siguen a sus clases (`fechasRealesDelPeriodo`, `src/lib/dominio/ciclos.ts`).
+
+- **Inicio:** el día de la **primera clase** de esa renovación (aunque la renovación se haya
+  atrasado una semana a petición del tutor).
+- **Fin:** el día de la **última clase**, contando recuperaciones de clases reprogramadas y
+  reposiciones. Las canceladas y reprogramadas no marcan fecha (la marca su recuperación).
+- Período abierto que aún no tiene agendadas todas sus clases: fin estimado a un mes desde la
+  primera clase (o la última agendada, si es más tarde); se ajusta solo al agendar.
+- Sin clases todavía: las fechas del plan (un mes desde la renovación).
+- Las fechas del plan se guardan en `inicia_el_plan` / `termina_el_plan` (migración 0030, con
+  reversa). Al renovar, el plan del período nuevo arranca al día siguiente de la última clase del
+  anterior.
+- Se recalcula al agendar, reponer, posponer, corregir horario, registrar asistencia, renovar, dar
+  de baja y poner en receso (`src/lib/datos/fechas-periodo.ts`), y para todos los períodos en cada
+  `db:migrate` (idempotente).
+- El **texto de período de la mensualidad** (lo que imprime el comprobante de pago) se actualiza con
+  las fechas reales, y su vencimiento pasa a la primera clase (cláusula 3ª). Un texto de período
+  editado a mano no se toca.
+- Posponer: la recuperación ya puede caer después del cierre estimado; el período se alarga hasta ella.

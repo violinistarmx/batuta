@@ -68,6 +68,13 @@ export const ciclos = sqliteTable("ciclos", {
   numero: integer("numero").notNull(),
   iniciaEl: text("inicia_el").notNull(),
   terminaEl: text("termina_el").notNull(),
+  /**
+   * Fechas del PLAN (calendario: un mes desde la renovación). `iniciaEl`/`terminaEl` son las
+   * REALES: de la primera a la última clase que tomó en el período, con sus recuperaciones (ver
+   * fechasRealesDelPeriodo). El plan se conserva para recalcular y para poder revertir.
+   */
+  iniciaElPlan: text("inicia_el_plan"),
+  terminaElPlan: text("termina_el_plan"),
   clasesContratadas: integer("clases_contratadas").notNull(),
   minutosPorClase: integer("minutos_por_clase").notNull(),
   precioCentavos: integer("precio_centavos").notNull(),

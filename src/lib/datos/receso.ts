@@ -3,6 +3,7 @@ import "server-only";
 import { and, asc, eq, gte, inArray, sql } from "drizzle-orm";
 
 import { db } from "@/db";
+import { recalcularPeriodosDeInscripcion } from "@/lib/datos/fechas-periodo";
 import { clases, inscripciones, instrumentos, programas, docentes } from "@/db/schema/index";
 import {
   motivoParaRechazarReceso, motivoParaRechazarReincorporacion, type DatosReceso,
@@ -85,6 +86,7 @@ export function ponerEnReceso(
         }).where(eq(clases.id, c.id)).run();
         canceladas++;
       }
+      if (futuras.length > 0) recalcularPeriodosDeInscripcion(id, tx);
       tx.update(inscripciones).set({
         estado: "suspendida", recesoDesde: d.desde, recesoHasta: d.hasta, recesoMotivo: d.motivo,
       }).where(eq(inscripciones.id, id)).run();

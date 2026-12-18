@@ -174,11 +174,12 @@ export function Posponer({
             Nueva fecha y hora
           </label>
           <div className="flex gap-2">
-            <input id="nuevaFecha" name="nuevaFecha" type="date" max={cierreDePeriodo} required className={`${campo} flex-1`} />
+            <input id="nuevaFecha" name="nuevaFecha" type="date" required className={`${campo} flex-1`} />
             <input id="nuevaHora" name="nuevaHora" type="time" required className={campo} />
           </div>
           <span className="text-xs text-vs-tinta-3">
-            Dentro del período, que cierra el {cierreDePeriodo}.
+            Se queda en este período (cierre estimado: {cierreDePeriodo}). Si cae después, el
+            período se alarga hasta la recuperación.
           </span>
         </div>
       </div>

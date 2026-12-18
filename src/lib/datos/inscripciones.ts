@@ -8,6 +8,7 @@ import {
   instrumentos, preciosVigencia, programas, secuencias, tutores,
 } from "@/db/schema/index";
 import { movimientoDeCierre } from "@/lib/dominio/creditos";
+import { recalcularFechasDelPeriodo } from "@/lib/datos/fechas-periodo";
 import { periodoMensual, sumarDias } from "@/lib/dominio/ciclos";
 import {
   cupoRestante, motivoParaRechazarCambioDePlan, motivoParaRechazarCobertura, motivoParaRechazarTitular,
@@ -42,6 +43,8 @@ function abrirCiclo(
     numero,
     iniciaEl: periodo.iniciaEl,
     terminaEl: periodo.terminaEl,
+    iniciaElPlan: periodo.iniciaEl,
+    terminaElPlan: periodo.terminaEl,
     clasesContratadas: programa.clasesPorCiclo,
     minutosPorClase: programa.minutosPorClase,
     precioCentavos,
@@ -279,6 +282,11 @@ export function renovarCiclo(inscripcionId: number, usuarioId: number): number {
 
     tx.update(ciclos).set({ estado: "cerrado", cerradoEn: new Date() })
       .where(eq(ciclos.id, vigente.id)).run();
+    // Al cerrar, el período termina en su última clase tomada; el plan del nuevo arranca al día
+    // siguiente y se corre a la fecha de su primera clase en cuanto se agende.
+    recalcularFechasDelPeriodo(vigente.id, tx);
+    const cierreReal = tx.select({ terminaEl: ciclos.terminaEl }).from(ciclos)
+      .where(eq(ciclos.id, vigente.id)).get()?.terminaEl ?? vigente.terminaEl;
 
     const inscripcion = tx.select({
       programaId: inscripciones.programaId,
@@ -302,7 +310,7 @@ export function renovarCiclo(inscripcionId: number, usuarioId: number): number {
 
     return abrirCiclo(
       tx, inscripcionId, vigente.numero + 1,
-      sumarDias(vigente.terminaEl, 1), programa,
+      sumarDias(cierreReal, 1), programa,
       precioDelCicloCentavos(precio.v, inscripcion.cubiertaPorId !== null), usuarioId,
     );
   });

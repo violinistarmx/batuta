@@ -67,3 +67,45 @@ export function diasRestantes(p: Periodo, hoy: string): number {
   const ms = Date.UTC(a2, m2 - 1, d2) - Date.UTC(a1, m1 - 1, d1);
   return Math.round(ms / 86_400_000);
 }
+
+export type ClaseParaFechas = {
+  /** Fecha civil de la clase (YYYY-MM-DD, hora de México). */
+  fecha: string;
+  estado: string;
+  /** Créditos que consume (2 en una sesión de 2 h con créditos de 1 h). */
+  creditos: number;
+  /** Reposición (origen «extra»): se toma en el período, pero no cuenta para completarlo. */
+  reposicion?: boolean;
+};
+
+/**
+ * Las fechas REALES de un período: de la primera clase que tomó (o tiene agendada) en esa
+ * renovación a la última, contando las recuperaciones de clases reprogramadas y las reposiciones.
+ * Así el período (y el comprobante de pago) dice las fechas en que de verdad se dio el programa,
+ * aunque la renovación se haya atrasado o se hayan reprogramado clases.
+ *
+ * - Las clases canceladas o reprogramadas no marcan fechas: la que cuenta es su recuperación.
+ * - Sin clases todavía, quedan las fechas del plan (un mes desde la renovación).
+ * - Período cerrado, o con todas sus clases ya agendadas: termina en la última clase.
+ * - Período abierto e incompleto: lo que pase más tarde entre la última clase agendada y un mes
+ *   desde la primera clase (se ajusta solo conforme se agendan las demás).
+ */
+export function fechasRealesDelPeriodo(d: {
+  plan: Periodo;
+  clases: readonly ClaseParaFechas[];
+  contratadas: number;
+  cerrado: boolean;
+}): Periodo {
+  const validas = d.clases.filter((c) => c.estado !== "cancelada" && c.estado !== "reprogramada");
+  if (validas.length === 0) return d.plan;
+
+  const fechas = validas.map((c) => c.fecha).sort();
+  const inicio = fechas[0]!;
+  const ultima = fechas[fechas.length - 1]!;
+  const creditos = validas.filter((c) => !c.reposicion).reduce((s, c) => s + c.creditos, 0);
+  const completo = d.cerrado || creditos >= d.contratadas;
+
+  if (completo) return { iniciaEl: inicio, terminaEl: ultima };
+  const estimado = periodoMensual(inicio).terminaEl;
+  return { iniciaEl: inicio, terminaEl: ultima > estimado ? ultima : estimado };
+}
