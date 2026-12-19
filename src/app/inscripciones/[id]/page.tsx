@@ -48,9 +48,12 @@ const MOTIVOS: Record<string, string> = {
   ajuste_manual: "Ajuste manual",
 };
 
-export default async function Inscripcion({ params }: { params: Promise<{ id: string }> }) {
+export default async function Inscripcion({
+  params, searchParams,
+}: { params: Promise<{ id: string }>; searchParams: Promise<{ eliminada?: string }> }) {
   const sesion = await exigirPermiso("inscripciones.leer");
   const { id } = await params;
+  const { eliminada } = await searchParams;
 
   const inscripcionId = Number(id);
   if (!Number.isInteger(inscripcionId)) notFound();
@@ -318,6 +321,12 @@ export default async function Inscripcion({ params }: { params: Promise<{ id: st
               />
             </div>
           </section>
+        )}
+
+        {eliminada === "1" && (
+          <p role="status" className="mt-5 rounded-lg border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-900">
+            La clase programada se eliminó. Quedó registrado en la bitácora.
+          </p>
         )}
 
         <section className="mt-7">

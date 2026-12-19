@@ -2,6 +2,7 @@
 
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { db } from "@/db";
@@ -11,7 +12,7 @@ import { registrar } from "@/lib/bitacora";
 import { sincronizarConGoogleCalendar } from "@/lib/datos/calendario";
 import {
   clasePorId, conflictosDe, corregirClase, crearClase, posponerClase, registrarAsistencia,
-  registrarReposicion,
+  registrarReposicion, eliminarClaseProgramada,
 } from "@/lib/datos/clases";
 import { inscripcionPorId } from "@/lib/datos/inscripciones";
 import { describirConflicto } from "@/lib/dominio/conflictos";
@@ -129,6 +130,40 @@ export async function agendar(
   revalidatePath(`/inscripciones/${d.inscripcionId}`);
   revalidatePath("/agenda");
   return {};
+}
+
+// ---------------------------------------------------------------- eliminar ---
+
+export type EstadoEliminar = { error?: string };
+
+/**
+ * Elimina una clase programada por error (permiso `clases.eliminar`, solo dirección). Queda en
+ * bitácora con la fecha y el horario que tenía. Al terminar regresa a la inscripción.
+ */
+export async function eliminarClase(_previo: EstadoEliminar, datos: FormData): Promise<EstadoEliminar> {
+  const sesion = await exigirPermiso("clases.eliminar");
+  const claseId = Number(datos.get("claseId"));
+  if (!Number.isInteger(claseId) || claseId <= 0) return { error: "Clase inválida." };
+  if (!clasePorId(claseId, alcanceDe(sesion))) return { error: "No se encontró la clase." };
+
+  let r: Awaited<ReturnType<typeof eliminarClaseProgramada>>;
+  try {
+    r = eliminarClaseProgramada(claseId);
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "No se pudo eliminar la clase." };
+  }
+
+  registrar({
+    usuarioId: sesion.usuarioId,
+    accion: "clase.eliminar",
+    entidad: "clases",
+    entidadId: claseId,
+    cambios: { inscripcionId: r.inscripcionId, cicloId: r.cicloId, iniciaEn: r.iniciaEn.toISOString(), minutos: r.minutos, origen: r.origen },
+  });
+
+  revalidatePath(`/inscripciones/${r.inscripcionId}`);
+  revalidatePath("/agenda");
+  redirect(`/inscripciones/${r.inscripcionId}?eliminada=1`);
 }
 
 // ------------------------------------------------------------- reposición ---

@@ -13,7 +13,7 @@ import {
 } from "@/lib/dominio/recordatorios";
 import { esMenorDeEdad, fechaLarga } from "@/lib/formato";
 import { fechaCivil, hoyEnMexico, horaCivil } from "@/lib/zona";
-import { Asistencia, Posponer } from "./acciones-cliente";
+import { Asistencia, EliminarClase, Posponer } from "./acciones-cliente";
 import { Corregir } from "./corregir";
 import { Avance, Planeacion, Tareas } from "./academico";
 
@@ -38,6 +38,7 @@ export default async function Clase({
   const puedeRegistrar = tienePermiso(sesion, "asistencia.registrar");
   const puedeReprogramar = tienePermiso(sesion, "clases.reprogramar");
   const puedeCorregir = tienePermiso(sesion, "clases.corregir");
+  const puedeEliminar = tienePermiso(sesion, "clases.eliminar");
   const puedeAutorizar = tienePermiso(sesion, "clases.autorizar_excepcion");
   const puedePlanear = tienePermiso(sesion, "planeaciones.subir");
   const planeacion = planeacionDeClase(clase.id);
@@ -195,6 +196,13 @@ export default async function Clase({
                 <div className="mt-4">
                   <Asistencia claseId={clase.id} estadoActual={clase.estado} minutos={clase.minutos} />
                 </div>
+                {puedeEliminar && clase.estado === "programada" && (
+                  <div className="mt-5 border-t border-vs-linea pt-4">
+                    <p className="mb-2 text-xs text-vs-tinta-3">¿Se agendó por error? Solo dirección puede eliminarla.</p>
+                    <EliminarClase claseId={clase.id}
+                      descripcion={`${fechaLarga(clase.iniciaEn)}, ${horaCivil(clase.iniciaEn)}–${horaCivil(clase.terminaEn)}`} />
+                  </div>
+                )}
               </section>
             )}
 

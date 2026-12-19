@@ -4,8 +4,8 @@ import { and, asc, eq, gte, lt, lte, or, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import {
-  alumnos, aulas, ciclos, clases, creditosClase, docentes, inscripciones,
-  instrumentos, posposiciones, programas,
+  alumnos, aulas, ciclos, clases, creditosClase, docentes, documentos, inscripciones,
+  instrumentos, nominaPartidas, posposiciones, programas,
 } from "@/db/schema/index";
 import { movimientoPorCambio } from "@/lib/dominio/asistencia";
 import { recalcularFechasDelPeriodo } from "@/lib/datos/fechas-periodo";
@@ -181,6 +181,53 @@ export function registrarReposicion(
       ...(estado === "programada" ? {} : { registradoPor: usuarioId, registradoEn: new Date() }),
     }).where(eq(clases.id, id)).run();
     return id;
+  });
+}
+
+export type ClaseEliminada = {
+  inscripcionId: number; cicloId: number; iniciaEn: Date; minutos: number; origen: string;
+};
+
+/**
+ * Elimina una clase agendada por error. Solo una clase que sigue PROGRAMADA: no tiene asistencia,
+ * ni movimientos en el libro mayor, ni pago al maestro, así que borrarla no altera créditos ni
+ * nómina. Lo ya registrado se corrige con la asistencia (p. ej. «Canceló la academia»), no se borra.
+ *
+ * Una recuperación nacida de una posposición no se elimina aquí: está atada a la clase original
+ * y al conteo de posposiciones; se corrige su horario o se cancela.
+ */
+export function eliminarClaseProgramada(claseId: number): ClaseEliminada {
+  return db.transaction((tx) => {
+    const c = tx.select({
+      id: clases.id, inscripcionId: clases.inscripcionId, cicloId: clases.cicloId,
+      iniciaEn: clases.iniciaEn, minutos: clases.minutos, estado: clases.estado, origen: clases.origen,
+    }).from(clases).where(eq(clases.id, claseId)).get();
+    if (!c) throw new Error("La clase no existe.");
+    if (c.estado !== "programada") {
+      throw new Error("Solo se puede eliminar una clase que sigue programada. Si ya tiene asistencia, corrígela.");
+    }
+    const esRecuperacion = tx.select({ id: posposiciones.id }).from(posposiciones)
+      .where(eq(posposiciones.claseRecuperacionId, claseId)).get();
+    if (esRecuperacion) {
+      throw new Error("Es la recuperación de una clase pospuesta: corrige su horario o márcala como cancelada.");
+    }
+    const conMovimientos = tx.select({ id: creditosClase.id }).from(creditosClase)
+      .where(eq(creditosClase.claseId, claseId)).get();
+    const conNomina = tx.select({ id: nominaPartidas.id }).from(nominaPartidas)
+      .where(eq(nominaPartidas.claseId, claseId)).get();
+    if (conMovimientos || conNomina) {
+      throw new Error("La clase ya tiene movimientos de créditos o de nómina: corrígela en vez de eliminarla.");
+    }
+
+    // Lo que cuelga de la clase: los documentos se conservan sin clase; las referencias de traza
+    // (clase original) se sueltan. Planeaciones se van con ella (cascada); tareas y avances
+    // quedan sin clase (set null).
+    tx.update(documentos).set({ claseId: null }).where(eq(documentos.claseId, claseId)).run();
+    tx.update(clases).set({ claseOriginalId: null }).where(eq(clases.claseOriginalId, claseId)).run();
+    tx.delete(clases).where(eq(clases.id, claseId)).run();
+
+    recalcularFechasDelPeriodo(c.cicloId, tx);
+    return { inscripcionId: c.inscripcionId, cicloId: c.cicloId, iniciaEn: c.iniciaEn, minutos: c.minutos, origen: c.origen };
   });
 }
 

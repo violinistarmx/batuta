@@ -376,6 +376,7 @@ const PERMISOS = [
   // eso queda solo en dirección: mover una clase sin dejar rastro contractual
   // es justo lo que la cláusula 4ª pretende impedir.
   ["clases.corregir", "Corregir horario o cubículo de una clase ya programada"],
+  ["clases.eliminar", "Eliminar una clase programada por error (solo dirección)"],
   ["asistencia.registrar", "Registrar asistencia"],
   ["planeaciones.subir", "Adjuntar planeación de clase"],
   ["planeaciones.leer_todas", "Ver planeaciones de todos los docentes"],

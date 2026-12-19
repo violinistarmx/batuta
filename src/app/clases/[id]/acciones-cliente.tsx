@@ -6,7 +6,7 @@ import { useFormStatus } from "react-dom";
 import { CampoDictado } from "@/components/campo-dictado";
 
 import {
-  marcarAsistencia, posponer, type EstadoAsistencia, type EstadoPosponer,
+  eliminarClase, marcarAsistencia, posponer, type EstadoAsistencia, type EstadoEliminar, type EstadoPosponer,
 } from "../acciones";
 
 const campo = "rounded-lg border border-vs-linea bg-white px-3 py-2 text-sm " +
@@ -213,5 +213,52 @@ export function Posponer({
         Quedan {2 - posposicionesUsadas} de 2 posposiciones en este período.
       </p>
     </form>
+  );
+}
+
+/**
+ * Elimina una clase programada por error (solo dirección). Pide confirmación en dos pasos: el
+ * primer clic solo muestra el aviso y el botón definitivo.
+ */
+export function EliminarClase({ claseId, descripcion }: { claseId: number; descripcion: string }) {
+  const [estado, accion] = useActionState<EstadoEliminar, FormData>(eliminarClase, {});
+  const [confirmar, setConfirmar] = useState(false);
+
+  if (!confirmar) {
+    return (
+      <button type="button" onClick={() => setConfirmar(true)} data-testid="eliminar-clase"
+        className="rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-700
+                   transition hover:bg-red-50">
+        Eliminar clase programada
+      </button>
+    );
+  }
+
+  return (
+    <form action={accion} className="flex flex-col gap-3 rounded-lg border border-red-200 bg-red-50 p-3">
+      <input type="hidden" name="claseId" value={claseId} />
+      <p className="text-sm text-red-900">
+        ¿Eliminar la clase del <strong>{descripcion}</strong>? Úsalo solo si se agendó por error:
+        desaparece de la agenda y de la inscripción. No toca créditos ni pagos. Queda registrado en
+        la bitácora.
+      </p>
+      {estado.error && <p role="alert" className="text-sm font-medium text-red-800">{estado.error}</p>}
+      <div className="flex flex-wrap items-center gap-3">
+        <BotonEliminar />
+        <button type="button" onClick={() => setConfirmar(false)} className="text-xs text-vs-tinta-3 underline">
+          No, conservarla
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function BotonEliminar() {
+  const { pending } = useFormStatus();
+  return (
+    <button type="submit" disabled={pending} data-testid="confirmar-eliminar-clase"
+      className="rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-800 disabled:opacity-60">
+      {pending ? "Eliminando…" : "Sí, eliminar clase"}
+    </button>
   );
 }

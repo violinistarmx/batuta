@@ -20,7 +20,7 @@ export type Accion =
   | "salud.leer" | "salud.editar"
   | "inscripcion.crear" | "inscripcion.cambiar_programa" | "inscripcion.baja" | "inscripcion.responsable_pago" | "inscripcion.receso" | "inscripcion.reincorporar"
   | "ciclo.renovar" | "ciclo.cerrar"
-  | "clase.crear" | "clase.reposicion" | "clase.asistencia" | "clase.reprogramar" | "clase.autorizar_excepcion"
+  | "clase.crear" | "clase.reposicion" | "clase.eliminar" | "clase.asistencia" | "clase.reprogramar" | "clase.autorizar_excepcion"
   | "clase.corregir"
   | "pago.registrar" | "pago.modificar" | "pago.editar" | "cargo.generar" | "cargo.editar" | "cargo.cancelar"
   | "gasto.registrar" | "gasto.editar" | "gasto.eliminar" | "gasto.categoria"

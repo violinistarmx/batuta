@@ -1290,3 +1290,14 @@ mes: siguen a sus clases (`fechasRealesDelPeriodo`, `src/lib/dominio/ciclos.ts`)
   las fechas reales, y su vencimiento pasa a la primera clase (cláusula 3ª). Un texto de período
   editado a mano no se toca.
 - Posponer: la recuperación ya puede caer después del cierre estimado; el período se alarga hasta ella.
+
+## Eliminar clase programada (solo dirección)
+
+En la clase, dentro de «Asistencia», el botón **Eliminar clase programada** (permiso
+`clases.eliminar`, que solo tiene el director; la semilla se lo asigna al desplegar). Pide
+confirmación en dos pasos y regresa a la inscripción con aviso. Solo para una clase que sigue
+**programada**: sin asistencia, sin movimientos de créditos ni de nómina, así que borrarla no altera
+saldos ni pagos. Lo ya registrado se corrige con la asistencia. Una recuperación de posposición no
+se elimina (se corrige su horario o se cancela). Las planeaciones se van con la clase; documentos,
+tareas y avances se conservan sin clase. Recalcula las fechas del período y queda en bitácora
+(`clase.eliminar`, con la fecha y el horario que tenía). Función: `eliminarClaseProgramada`.
